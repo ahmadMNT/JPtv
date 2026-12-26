@@ -17,8 +17,18 @@ saved_ip() {
   ' $DEVICE 2>/dev/null
 }
 
+# The TV lets this Mac in: it has given its key, and the passphrase was right.
+let_in() { patiently 30 ares-install --device $DEVICE --list </dev/null >"$LOG" 2>&1 }
+
+# Fetches the TV's key, which only its Key Server hands out.
 get_key() {
-  print "In the TV's Developer Mode app, turn on Key Server. Then type the passphrase it shows."
+  local answer
+  until nc -z -G 5 "$IP" 9991 >/dev/null 2>&1; do
+    print "Key Server is off. On the TV, open the Developer Mode app, turn on Key Server, and leave the app open."
+    read -r "answer?Press Enter when it is on, or type q to stop: " || return 1
+    [[ "$answer" == [qQ]* ]] && return 1
+  done
+  print "Type the passphrase shown in the TV's Developer Mode app. Capital and small letters matter."
   ares-novacom --device $DEVICE --getkey
 }
 
@@ -28,7 +38,6 @@ if [[ -z "$IP" ]]; then
   print "This Mac doesn't know your TV yet. Its IP address is in the TV's Developer Mode app."
   ask_ip "IP address: " || stop "No address was given."
   quietly ares-setup-device --add $DEVICE -i "username=prisoner" -i "host=$IP" -i "port=9922" || stop "The TV could not be saved."
-  get_key || stop "The TV didn't give its key. Check the passphrase, and that Key Server is on."
 fi
 until nc -z -G 5 "$IP" 9922 >/dev/null 2>&1; do
   print "The TV isn't answering at $IP. Check that it is on, and that Dev Mode is on and has time left."
@@ -37,16 +46,20 @@ until nc -z -G 5 "$IP" 9922 >/dev/null 2>&1; do
 done
 print "Found it at $IP."
 
+# Needed the first time, and again whenever Dev Mode was turned off and on: that gives the TV a new key.
+until let_in; do
+  step "Getting the TV's key"
+  get_key || stop "The TV didn't give its key. Open this file again when Key Server is on."
+  let_in && break
+  print "The TV didn't accept that passphrase. Let's try again."
+done
+
 step "Building the app"
 quietly npm run package || stop "The app didn't build."
 
 step "Installing it on the TV"
 IPK=(out/$APP*.ipk(om))
-if ! quietly patiently 180 ares-install --device $DEVICE "$IPK[1]"; then
-  # Turning Dev Mode off and on again gives the TV a new key.
-  print "\nThe TV may have a new key, so let's get it and try once more."
-  get_key && quietly patiently 180 ares-install --device $DEVICE "$IPK[1]" || stop "The TV didn't accept the app."
-fi
+quietly patiently 180 ares-install --device $DEVICE "$IPK[1]" || stop "The TV didn't accept the app."
 
 step "Opening it"
 quietly patiently 60 ares-launch $APP --device $DEVICE || stop "JPtv is installed, but it didn't open. Open it from the TV's Home screen."
