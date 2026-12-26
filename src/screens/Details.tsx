@@ -12,7 +12,6 @@ import { Backdrop, Info, activeLibrary, useAsync, useAutoFocus } from '../ui/com
 import { Focusable } from '../ui/Focusable';
 import { EpisodeCard, episodeLabel } from '../ui/EpisodeCard';
 import { HeartIcon, PlayIcon, TrailerIcon } from '../ui/icons';
-import { titleScale } from '../ui/sizes';
 import { themeOf } from '../ui/theme';
 import { toast } from '../ui/toast';
 import { VirtualGrid } from '../ui/VirtualGrid';
@@ -105,8 +104,8 @@ export function Details({ item, active }: { item: Item; active: boolean }) {
             <>
               <h2 class="episodes-title"><span>{t('episodesTitle')}</span></h2>
               {severalSeasons && <div class="season-column" data-column>
-                <VirtualGrid zone="seasons" items={seasons} keyOf={String} startAt={String(season)} columns={1} rows={titleScale(app.titleSize) > 1.2 ? 5 : 6}
-                  cellWidth={262} cellHeight={Math.round(16 + 48 * titleScale(app.titleSize))} gapY={12} render={seasonChip} />
+                <VirtualGrid zone="seasons" items={seasons} keyOf={String} startAt={String(season)} columns={1} rows={6}
+                  cellWidth={262} cellHeight={64} gapY={12} render={seasonChip} />
               </div>}
               <div class={severalSeasons ? 'episode-grid' : 'episode-grid alone'} data-column>
                 <VirtualGrid key={season} zone="episodes" items={inSeason} keyOf={(e) => e.id} startAt={next?.id} columns={severalSeasons ? 3 : 4} rows={2}

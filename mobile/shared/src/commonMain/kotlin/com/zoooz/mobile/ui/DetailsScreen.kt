@@ -74,8 +74,9 @@ fun DetailsScreen(app: AppState, item: Item) {
 
     val wide = LocalWide.current
     val look = LocalTheme.current.look
+    // 15 sp, the size of the words on Play and Trailer.
     val seasonChips: LazyListScope.() -> Unit = {
-        items(seasons) { n -> Chip(t(Word.SEASON, "n" to n), n == season, { chosenSeason = n }, scale = LocalTitleScale.current) }
+        items(seasons) { n -> Chip(t(Word.SEASON, "n" to n), n == season, { chosenSeason = n }, scale = 15f / 14) }
     }
     val infoBlock: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = 18.dp)) {

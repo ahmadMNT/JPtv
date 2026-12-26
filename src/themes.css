@@ -76,7 +76,7 @@
   background-color: rgba(var(--tint-rgb), .2); color: var(--text); border-color: transparent; box-shadow: 0 0 0 5px var(--text), 0 0 34px rgba(var(--glow), .45);
 }
 [data-theme="cinema"] #stage .round.chosen:focus { background: var(--text); color: var(--bg); box-shadow: 0 0 0 4px var(--bg), 0 0 0 9px var(--text); }
-[data-theme="cinema"] #stage .btn { height: 72px; border-radius: 16px; background: rgba(var(--raised-rgb), .8); border: 1px solid var(--line); font-size: 25px; }
+[data-theme="cinema"] #stage .btn { height: 72px; border-radius: 16px; background: rgba(var(--raised-rgb), .8); border: 1px solid var(--line); }
 [data-theme="cinema"] #stage .actions .btn:first-child, [data-theme="cinema"] #stage .next-offer .btn { background: var(--fill); border-color: transparent; color: var(--on-fill); }
 [data-theme="cinema"] #stage .btn.icon-only { width: 72px; border-radius: 50%; }
 [data-theme="cinema"] #stage .actions .f + .f { margin-left: 16px; }
@@ -179,7 +179,7 @@
 [data-theme="aurora"] #stage .label, [data-theme="aurora"] #stage h3, [data-theme="aurora"] #stage .main-head h2 { font-weight: 600; }
 [data-theme="aurora"] #stage .label { font-size: 29px; }
 /* ---- buttons: white block, or a white outline ---- */
-[data-theme="aurora"] #stage .btn { height: 66px; padding: 0 40px; border-radius: 3px; background: rgba(8, 7, 5, .35); border: 3px solid rgba(255, 255, 255, .75); color: #fff; font-size: 25px; }
+[data-theme="aurora"] #stage .btn { height: 66px; padding: 0 40px; border-radius: 3px; background: rgba(8, 7, 5, .35); border: 3px solid rgba(255, 255, 255, .75); color: #fff; }
 [data-theme="aurora"].light #stage .btn { background: none; border-color: var(--text); color: var(--text); }
 [data-theme="aurora"] #stage .btn.icon-only { width: 66px; padding: 0; }
 [data-theme="aurora"] #stage .actions .btn:first-child:not(:focus) { background: #5d5d5b; border-color: #5d5d5b; color: #fff; }
@@ -261,7 +261,7 @@
 [data-variant="onyx"] #stage[dir="rtl"] .episode-grid.alone { right: 0; }
 [data-variant="onyx"] #stage[dir="rtl"] .episode-grid::before { left: auto; right: -6px; }
 [data-variant="onyx"] #stage[dir="rtl"] .episodes-title { left: 46px; right: 20px; }
-[data-variant="onyx"] #stage .season-column .chip, [data-variant="onyx"] #stage .sheet .shelf .chip { width: 100%; height: 100%; margin: 0; padding: 0 26px; border: 0; background: none; box-shadow: none; color: var(--text-soft); font-size: calc(26px * var(--title-scale, 1)); white-space: nowrap; }
+[data-variant="onyx"] #stage .season-column .chip, [data-variant="onyx"] #stage .sheet .shelf .chip { width: 100%; height: 100%; margin: 0; padding: 0 26px; border: 0; background: none; box-shadow: none; color: var(--text-soft); font-size: var(--button-text); white-space: nowrap; }
 [data-variant="onyx"] #stage .sheet .shelf .chip { justify-content: center; padding: 0; font-size: calc(25px * var(--title-scale, 1)); }
 /* The open season is a white block; a colored ring marks the one OK will press. */
 [data-variant="onyx"] #stage .season-column .chip.chosen, [data-variant="onyx"] #stage .sheet .shelf .chip.chosen, [data-variant="onyx"] #stage .switch .chip.chosen { background: var(--text); color: var(--bg); font-weight: 600; }
@@ -364,7 +364,7 @@
 [data-theme="violet"] #stage .label, [data-theme="violet"] #stage h3 { font-weight: 600; color: var(--text-soft); }
 [data-theme="violet"] #stage .label { font-size: 30px; }
 /* ---- buttons: the name on one side, the picture on the other ---- */
-[data-theme="violet"] #stage .btn { height: 72px; padding: 0 28px; border: 0; border-radius: 9px; background: var(--panel); font-size: 25px; font-weight: 600; }
+[data-theme="violet"] #stage .btn { height: 72px; padding: 0 28px; border: 0; border-radius: 9px; background: var(--panel); font-weight: 600; }
 [data-theme="violet"] #stage .actions .btn { flex-direction: row-reverse; justify-content: space-between; }
 [data-theme="violet"] #stage .actions .btn .icon { margin: 0; margin-inline-start: 34px; }
 [data-theme="violet"] #stage .btn.icon-only { width: 72px; padding: 0; justify-content: center; }
@@ -411,7 +411,7 @@
 [data-theme="violet"] #stage .film .details-hero { top: 250px; }
 [data-theme="violet"] #stage .episodes { top: 684px; width: 1760px; }
 [data-theme="violet"] #stage .episodes::before { content: ""; position: absolute; left: -16px; right: -36px; top: -32px; height: 2px; background: rgba(var(--tint-rgb), .16); }
-[data-theme="violet"] #stage .seasons { margin: -12px 0; padding: 12px 20px; max-height: calc(54px + 46px * var(--title-scale, 1)); }
+[data-theme="violet"] #stage .seasons { margin: -12px 0; padding: 12px 20px; max-height: 100px; }
 .credits { position: absolute; left: 108px; right: 0; bottom: 0; display: flex; height: 172px; padding: 32px 36px 0; border-top: 2px solid rgba(var(--tint-rgb), .16); background: rgba(var(--bg-rgb), .72); }
 .credits > div { flex: 1; min-width: 0; margin-inline-end: 60px; }
 .credits > div:first-child { flex: 2; }
