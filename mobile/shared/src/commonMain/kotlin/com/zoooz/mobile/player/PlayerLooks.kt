@@ -179,7 +179,7 @@ private fun EpisodeStrip(controls: PlayerControls) {
     val seasons = remember(episodes) { episodes.map { it.season }.distinct() }
     var season by remember { mutableStateOf(controls.episode?.season ?: seasons.first()) }
     Column(Modifier.strip().keepsTouches().padding(vertical = 8.dp)) {
-        LazyRow(
+        if (seasons.size > 1) LazyRow(
             state = rememberLazyListState(seasons.indexOf(season).coerceAtLeast(0)),
             contentPadding = PaddingValues(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -274,7 +274,7 @@ private fun EpisodeListCard(controls: PlayerControls, modifier: Modifier) {
     var season by remember { mutableStateOf(controls.episode?.season ?: seasons.first()) }
     val shown = episodes.filter { it.season == season }
     Column(modifier) {
-        LazyRow(
+        if (seasons.size > 1) LazyRow(
             state = rememberLazyListState(seasons.indexOf(season).coerceAtLeast(0)),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -282,7 +282,7 @@ private fun EpisodeListCard(controls: PlayerControls, modifier: Modifier) {
             items(seasons) { n -> Chip(t(Word.SEASON, "n" to n), n == season, { season = n }, scale = LocalTitleScale.current * .9f) }
         }
         val list = remember(season) { LazyListState(shown.indexOfFirst { it.id == controls.episode?.id }.coerceAtLeast(0)) }
-        LazyColumn(state = list, contentPadding = PaddingValues(bottom = 10.dp)) {
+        LazyColumn(state = list, contentPadding = PaddingValues(top = if (seasons.size > 1) 0.dp else 10.dp, bottom = 10.dp)) {
             items(shown, key = { it.id }) { episode ->
                 val named = episode.copy(title = episodeTitle(episode.title, LocalLanguage.current))
                 EpisodeRow(named, controls.saved, current = episode.id == controls.episode?.id, fallbackImage = controls.item.image) { controls.onEpisode(episode) }

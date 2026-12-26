@@ -4,6 +4,7 @@ import com.zoooz.mobile.data.ALL
 import com.zoooz.mobile.data.homeRecent
 import com.zoooz.mobile.data.AppData
 import com.zoooz.mobile.data.Appearance
+import com.zoooz.mobile.data.Catalog
 import com.zoooz.mobile.data.Category
 import com.zoooz.mobile.data.Episode
 import com.zoooz.mobile.data.FAVORITES
@@ -19,8 +20,10 @@ import com.zoooz.mobile.data.addLatest
 import com.zoooz.mobile.data.addSource
 import com.zoooz.mobile.data.buildM3uLibrary
 import com.zoooz.mobile.data.categoryList
+import com.zoooz.mobile.data.homeRows
 import com.zoooz.mobile.data.inOrder
 import com.zoooz.mobile.data.introUrl
+import com.zoooz.mobile.data.lastAddedFavorites
 import com.zoooz.mobile.data.latestOf
 import com.zoooz.mobile.data.loadDetails
 import com.zoooz.mobile.data.loadGuide
@@ -264,6 +267,17 @@ class LogicTest {
         // Two themes were replaced by others.
         assertEquals(Theme.ONYX to ThemeColor.GREEN, saved("""{"theme":"press","color":"red"}"""))
         assertEquals(Theme.VIOLET to ThemeColor.VIOLET, saved("""{"theme":"royal","color":"gold"}"""))
+    }
+
+    @Test
+    fun onlyFavoritesAmongTheLastAddedCanBeNew() {
+        val shows = (1..25).map { series("$it").copy(added = it.toLong()) }
+        val old = shows.first()
+        val saved = SourceData(favorites = listOf(old, shows.last()), recent = listOf(old))
+        val rows = homeRows(mapOf(Kind.SERIES to Catalog(listOf(Category("1", "Drama")), shows)), saved)
+        // The old one is on Home too, but only because it was opened.
+        assertTrue(rows.first().items.contains(old))
+        assertEquals(listOf("25"), lastAddedFavorites(rows, saved).map { it.id })
     }
 
     @Test

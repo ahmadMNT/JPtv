@@ -30,6 +30,8 @@ export function Details({ item, active }: { item: Item; active: boolean }) {
 
   const episodes = details.data?.episodes ?? [];
   const seasons = episodes.map((e) => e.season).filter((s, i, all) => all.indexOf(s) === i);
+  /** With a single season there is nothing to choose. */
+  const severalSeasons = seasons.length > 1;
   const left = series ? seriesResume(saved, item.id, episodes) : null;
   const next = left?.episode ?? episodes[0];
   const season = chosenSeason ?? next?.season ?? 1;
@@ -102,26 +104,24 @@ export function Details({ item, active }: { item: Item; active: boolean }) {
           : look === 'sheet' ? (
             <>
               <h2 class="episodes-title"><span>{t('episodesTitle')}</span></h2>
-              <div class="season-column" data-column>
+              {severalSeasons && <div class="season-column" data-column>
                 <VirtualGrid zone="seasons" items={seasons} keyOf={String} startAt={String(season)} columns={1} rows={titleScale(app.titleSize) > 1.2 ? 5 : 6}
                   cellWidth={262} cellHeight={Math.round(16 + 48 * titleScale(app.titleSize))} gapY={12} render={seasonChip} />
-              </div>
-              <div class="episode-grid" data-column>
-                <VirtualGrid key={season} zone="episodes" items={inSeason} keyOf={(e) => e.id} startAt={next?.id} columns={3} rows={2}
-                  cellWidth={428} cellHeight={Math.min(164 + label, 218)} gapX={39} gapY={20} render={named} />
+              </div>}
+              <div class={severalSeasons ? 'episode-grid' : 'episode-grid alone'} data-column>
+                <VirtualGrid key={season} zone="episodes" items={inSeason} keyOf={(e) => e.id} startAt={next?.id} columns={severalSeasons ? 3 : 4} rows={2}
+                  cellWidth={severalSeasons ? 428 : 400} cellHeight={Math.min(164 + label, 218)} gapX={39} gapY={20} render={named} />
               </div>
             </>
           ) : look === 'cards' ? (
             <>
-              <div class="seasons" data-zone="seasons">{seasons.map(seasonChip)}</div>
+              {severalSeasons && <div class="seasons" data-zone="seasons">{seasons.map(seasonChip)}</div>}
               <VirtualGrid key={season} zone="episodes" items={inSeason} keyOf={(e) => e.id} startAt={next?.id} columns={5} rows={1}
                 cellWidth={314} cellHeight={178 + label} height={178 + label} gapX={26} render={named} />
             </>
           ) : (
             <>
-              <div class="seasons" data-zone="seasons">
-                {seasons.map(seasonChip)}
-              </div>
+              {severalSeasons && <div class="seasons" data-zone="seasons">{seasons.map(seasonChip)}</div>}
               <VirtualGrid
                 key={season}
                 zone="episodes"

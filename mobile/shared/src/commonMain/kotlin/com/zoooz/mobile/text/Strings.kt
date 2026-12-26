@@ -102,7 +102,7 @@ enum class Word(private val en: String, private val ar: String) {
     SUBTITLE_SIZE("Subtitle size", "حجم الترجمة"),
     HOME_RECENT("Recently opened on Home", "فتحتها مؤخراً في الرئيسية"),
     NEW_BANNER("NEW banner on favorite series", "شارة جديد على المسلسلات المفضلة"),
-    NEW_BANNER_HELP("Shown on Home until you open the newest episode", "تظهر في الرئيسية حتى تفتح آخر حلقة"),
+    NEW_BANNER_HELP("For recently added series, until you open the newest episode", "للمسلسلات المضافة مؤخراً، حتى تفتح آخر حلقة"),
     NEW_LABEL("NEW", "جديد"),
     SMALL("Small", "صغير"),
     MEDIUM("Medium", "متوسط"),

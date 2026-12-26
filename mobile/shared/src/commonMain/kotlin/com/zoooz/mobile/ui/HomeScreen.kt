@@ -47,6 +47,7 @@ import com.zoooz.mobile.data.Item
 import com.zoooz.mobile.data.Kind
 import com.zoooz.mobile.data.homeRows
 import com.zoooz.mobile.data.isFavorite
+import com.zoooz.mobile.data.lastAddedFavorites
 import com.zoooz.mobile.data.episodeOpened
 import com.zoooz.mobile.data.resumePosition
 import com.zoooz.mobile.data.seriesResume
@@ -115,13 +116,11 @@ fun HomeScreen(app: AppState) {
                 Problem(t(Word.EMPTY_PLAYLIST), { app.reload() }) { app.push(Screen.Settings) }
                 return
             }
-            // The id of the newest episode of each favorite series in the rows, found one by one in the background.
+            // The id of the newest episode of each favorite series that was added lately, found one by one in the background.
             var lasts by remember { mutableStateOf(emptyMap<String, String>()) }
             LaunchedEffect(rows, saved.favorites, app.data.newBanner) {
                 if (!app.data.newBanner) return@LaunchedEffect
-                val wanted = saved.favorites.filter { f ->
-                    f.kind == Kind.SERIES && f.id !in lasts && rows.any { r -> r.items.any { it.key == f.key } }
-                }
+                val wanted = lastAddedFavorites(rows, saved).filter { it.id !in lasts }
                 for (series in wanted) {
                     val last = try {
                         app.library().details(series).episodes.lastOrNull()?.id.orEmpty()

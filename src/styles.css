@@ -134,21 +134,21 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 .main > .main-head { width: 1724px; }
 .main.beside { left: 640px; }
 .main.beside > .main-head { width: 1220px; }
-.main.beside .main-head h2 { max-width: 560px; }
 .main-head .chip[data-menu="categories"] { margin-right: 22px; }
-.main-head h2 { max-width: 900px; font-size: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.main-head small { margin: 0 30px 0 18px; font-size: 23px; color: var(--muted); }
+.main-head h2 { min-width: 0; font-size: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.main-head small { flex: none; margin: 0 30px 0 18px; font-size: 23px; color: var(--muted); }
 .main-head .chip { flex: none; margin: 0; height: 52px; font-size: 22px; white-space: nowrap; }
 .main-head .chip + .chip { margin-left: 14px; }
-.head-hint { margin-left: auto; font-size: 20px; color: rgba(var(--tint-rgb), .45); }
+/* The title comes first. The hint gets what is left, and when it doesn't fit there it wraps below the edge, out of sight. */
+.head-hint { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; height: 30px; margin-left: 32px; overflow: hidden; font-size: 20px; line-height: 30px; white-space: nowrap; color: rgba(var(--tint-rgb), .45); }
+.head-hint::before { content: ""; width: 1px; height: 30px; }
 .empty { padding: 30px 20px; max-width: 900px; font-size: 28px; line-height: 1.5; color: var(--muted); }
 .page { position: absolute; left: 60px; top: 140px; width: 1800px; }
 
 /* ---------- live TV as a list ---------- */
 .main.as-list > .main-head { width: 940px; }
 .main.as-list.beside > .main-head { width: 460px; }
-.main.as-list.beside .main-head h2 { max-width: 250px; }
-.as-list .main-head h2 { max-width: 600px; font-family: "Playfair Display", "Tajawal", Georgia, serif; font-weight: 500; font-style: italic; }
+.as-list .main-head h2 { font-family: "Playfair Display", "Tajawal", Georgia, serif; font-weight: 500; font-style: italic; }
 .as-list .main-head small { margin-right: 18px; }
 .channel-row { position: relative; display: flex; align-items: center; width: 100%; height: 100%; padding: 0 18px; border: 2px solid transparent; border-radius: 16px; }
 /* A thin line between channels, except around the selected one. */
@@ -412,7 +412,7 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 #stage[dir="rtl"] .main-head .chip[data-menu="categories"] { margin-left: 22px; }
 #stage[dir="rtl"] .main-head .chip + .chip { margin-right: 14px; }
 #stage[dir="rtl"] .main-head small { margin: 0 18px 0 30px; }
-#stage[dir="rtl"] .head-hint { margin-left: 0; margin-right: auto; }
+#stage[dir="rtl"] .head-hint { margin-left: 0; margin-right: 32px; }
 #stage[dir="rtl"] .meta span { margin-right: 0; margin-left: 26px; }
 #stage[dir="rtl"] .source { margin-right: 0; margin-left: 28px; }
 #stage[dir="rtl"] .swatch { margin-right: 0; margin-left: 12px; }

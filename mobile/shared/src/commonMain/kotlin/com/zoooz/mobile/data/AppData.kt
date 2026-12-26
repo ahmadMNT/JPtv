@@ -221,6 +221,10 @@ fun SourceData.seriesResume(seriesId: String, episodes: List<Episode>): SeriesRe
 /** A row on Home: what was opened last (no category), or the newest of one category. */
 data class HomeRow(val id: String, val items: List<Item>, val category: String? = null, val kind: Kind? = null)
 
+/** The favorite series among the last added ones, which are the ones in Home's "Latest in" rows. Only these can be NEW. */
+fun lastAddedFavorites(rows: List<HomeRow>, saved: SourceData): List<Item> =
+    saved.favorites.filter { f -> f.kind == Kind.SERIES && rows.any { row -> row.category != null && row.items.any { it.key == f.key } } }
+
 /** Recently opened, then pinned categories, then the rest. Channels only when there is nothing else. */
 fun homeRows(catalogs: Map<Kind, Catalog>, saved: SourceData, show: Set<Kind> = setOf(Kind.SERIES)): List<HomeRow> {
     val channelsOnly = catalogs[Kind.MOVIE]?.items.isNullOrEmpty() && catalogs[Kind.SERIES]?.items.isNullOrEmpty()

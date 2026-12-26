@@ -144,7 +144,9 @@ fun DetailsScreen(app: AppState, item: Item) {
             series -> {
                 item {
                     if (look == Look.SHEET) EpisodesHeading(Modifier.padding(horizontal = 18.dp))
-                    LazyRow(
+                    // With a single season there is nothing to choose.
+                    if (seasons.size < 2) Spacer(Modifier.height(14.dp))
+                    else LazyRow(
                         Modifier.padding(top = 18.dp, bottom = 12.dp),
                         contentPadding = PaddingValues(horizontal = 18.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -188,13 +190,15 @@ fun DetailsScreen(app: AppState, item: Item) {
             if (look == Look.SHEET) {
                 EpisodesHeading(Modifier.padding(horizontal = 18.dp))
                 Row(Modifier.weight(1f)) {
-                    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { seasonChips() }
-                    Box(Modifier.padding(vertical = 12.dp).width(1.dp).fillMaxHeight().background(colors.line))
+                    if (seasons.size > 1) {
+                        LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { seasonChips() }
+                        Box(Modifier.padding(vertical = 12.dp).width(1.dp).fillMaxHeight().background(colors.line))
+                    }
                     grid(Modifier.weight(1f))
                 }
             } else {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
-                LazyRow(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { seasonChips() }
+                if (seasons.size > 1) LazyRow(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { seasonChips() }
                 grid(Modifier.weight(1f))
             }
         }

@@ -208,7 +208,7 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
               {t(order ?? 'order')}
             </Focusable>
           )}
-          {!asList && <span class="head-hint">{t(removable ? 'latestHint' : 'holdHint')}</span>}
+          {!asList && <span class="head-hint"><span>{t(removable ? 'latestHint' : 'holdHint')}</span></span>}
         </div>
 
         {items.length === 0 ? (

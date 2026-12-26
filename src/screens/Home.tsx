@@ -5,7 +5,7 @@ import { openYoutube } from '../platform/device';
 import { focusDefault, focusElement, focusedByPointer } from '../nav/focus';
 import { openItem, useRouter } from '../router';
 import { episodeOpened, isFavorite, resumePosition, seriesResume } from '../store/data';
-import { buildHomeRows, type HomeCatalogs, type HomeRow } from '../store/home';
+import { buildHomeRows, lastAddedFavorites, type HomeCatalogs, type HomeRow } from '../store/home';
 import { addLatest, removeLatest, sourceData, useData } from '../store/store';
 import type { Item } from '../types';
 import { CardFace, cardImage, favorite } from '../ui/Cards';
@@ -54,13 +54,11 @@ export function Home({ active }: { active: boolean }) {
     () => (catalogs.data ? buildHomeRows(catalogs.data, saved, app.homeRecent) : []),
     [catalogs.data, saved.recent, saved.latest, saved.pinned, app.homeRecent],
   );
-  // The id of the newest episode of each favorite series on Home, found one by one in the background.
+  // The id of the newest episode of each favorite series that was added lately, found one by one in the background.
   const [lasts, setLasts] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!app.newBanner) return;
-    const wanted = saved.favorites.filter(
-      (f) => f.kind === 'series' && !(f.id in lasts) && rows.some((r) => r.items.some((i) => i.kind === 'series' && i.id === f.id)),
-    );
+    const wanted = lastAddedFavorites(rows, saved).filter((f) => !(f.id in lasts));
     if (!wanted.length) return;
     let stopped = false;
     (async () => {
@@ -80,6 +78,7 @@ export function Home({ active }: { active: boolean }) {
       stopped = true;
     };
   }, [rows, saved.favorites, app.newBanner]);
+  /** Shown wherever the series is on Home, also under Recently opened. */
   const isNew = (item: Item) =>
     app.newBanner && item.kind === 'series' && isFavorite(saved, item) && !!lasts[item.id] && !episodeOpened(saved, item.id, lasts[item.id]);
   const shown = highlighted ?? rows[0]?.items[0];

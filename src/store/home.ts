@@ -40,6 +40,11 @@ function categoryRows(kind: Kind, catalog: Catalog | undefined, pinned: string[]
     }));
 }
 
+/** The favorite series among the last added ones, which are the ones in Home's "Latest in" rows. Only these can be NEW. */
+export const lastAddedFavorites = (rows: HomeRow[], saved: SourceData): Item[] =>
+  saved.favorites.filter((f) => f.kind === 'series'
+    && rows.some((r) => r.type === 'category' && r.items.some((i) => i.kind === 'series' && i.id === f.id)));
+
 export function buildHomeRows(catalogs: HomeCatalogs, saved: SourceData, show: HomeRecent = ['series']): HomeRow[] {
   const movies = catalogs.movie?.items ?? [];
   const series = catalogs.series?.items ?? [];

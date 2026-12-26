@@ -74,13 +74,14 @@ function EpisodeSheet({ title, fallbackImage, episodes, current, saved, onPick, 
         onClose();
       }}>
       <div class="episode-sheet" onClick={(event: MouseEvent) => event.stopPropagation()}>
-        <Shelf zone="panel-seasons" items={seasons} keyOf={String} startAt={String(season)}
+        {/* With a single season there is nothing to choose. */}
+        {seasons.length > 1 && <Shelf zone="panel-seasons" items={seasons} keyOf={String} startAt={String(season)}
           cellWidth={seasonWidth} cellHeight={Math.round(14 + 44 * scale)} gap={14} visible={Math.floor(1720 / (seasonWidth + 14))}
           render={(s) => (
             <Focusable class={s === season ? 'chip chosen' : 'chip'} current={s === season} onClick={() => setSeason(s)}>
               {t('season', { n: s })}
             </Focusable>
-          )} />
+          )} />}
         <Shelf key={season} zone="panel-episodes" items={episodes.filter((e) => e.season === season)} keyOf={(e) => e.id} startAt={current.id}
           cellWidth={328} cellHeight={184 + episodeLabel(look, titleSize)} gap={28} visible={5}
           render={(episode) => (
@@ -114,13 +115,13 @@ function EpisodeList(props: Props) {
     {background === 'blur' && !cards && <Blur video={video} artwork={current.image ?? fallbackImage} />}
     <div class="episode-panel" onClick={(event: MouseEvent) => event.stopPropagation()}>
       {!cards && <h2>{title}</h2>}
-      <div class="panel-seasons" data-zone="panel-seasons">
+      {seasons.length > 1 && <div class="panel-seasons" data-zone="panel-seasons">
         {seasons.map((s) => (
           <Focusable key={s} class={s === season ? 'chip chosen' : 'chip'} current={s === season} onClick={() => setSeason(s)}>
             {t('season', { n: s })}
           </Focusable>
         ))}
-      </div>
+      </div>}
       <VirtualGrid
         key={season}
         zone="panel-episodes"
@@ -130,8 +131,8 @@ function EpisodeList(props: Props) {
         cellWidth={cards ? 640 : 580}
         cellHeight={cards ? 122 : 128}
         gapY={cards ? 10 : 14}
-        rows={cards ? 4 : 6}
-        height={cards ? 570 : undefined}
+        rows={!cards ? 6 : seasons.length > 1 ? 4 : 5}
+        height={!cards ? undefined : seasons.length > 1 ? 570 : 680}
         // Opens with the episode that is playing in view and selected.
         focusRequest={season === current.season ? { key: current.id, at: openedAt } : null}
         render={(episode) => {

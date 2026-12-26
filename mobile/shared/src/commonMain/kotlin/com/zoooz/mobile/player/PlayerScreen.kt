@@ -589,12 +589,14 @@ private fun BoxScope.EpisodePanel(app: AppState, episodes: List<Episode>, curren
             .background(Brush.horizontalGradient(.2f to Color.Black.copy(alpha = .4f), 1f to Color.Black.copy(alpha = .95f)))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose),
     )
+    val seasons = episodes.map { it.season }.distinct()
     Column(Modifier.align(Alignment.CenterEnd).width(360.dp).fillMaxHeight().safeDrawingPadding()) {
-        LazyRow(
+        // With a single season there is nothing to choose.
+        if (seasons.size > 1) LazyRow(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(episodes.map { it.season }.distinct()) { n -> Chip(t(Word.SEASON, "n" to n), n == season, { season = n }, scale = LocalTitleScale.current) }
+            items(seasons) { n -> Chip(t(Word.SEASON, "n" to n), n == season, { season = n }, scale = LocalTitleScale.current) }
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
             items(episodes.filter { it.season == season }, key = { it.id }) { episode ->
