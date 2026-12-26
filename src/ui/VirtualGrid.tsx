@@ -19,14 +19,23 @@ interface Props<T> {
   zone: string;
   /** Scroll to this item and focus it, e.g. after pinning moved it. */
   focusRequest?: { key: string; at: number } | null;
+  /** The item to have in view at first. */
+  startAt?: string;
 }
 
 /** Only draws the rows near the screen, so a playlist with 20,000 channels stays fast. */
 export function VirtualGrid<T>({
-  items, keyOf, render, columns, cellWidth, cellHeight, gapX = 24, gapY = 24, rows, height, zone, focusRequest,
+  items, keyOf, render, columns, cellWidth, cellHeight, gapX = 24, gapY = 24, rows, height, zone, focusRequest, startAt,
 }: Props<T>) {
-  const [top, setTop] = useState(0);
+  const [top, setTop] = useState(() => Math.max(0, Math.floor(items.findIndex((i) => keyOf(i) === startAt) / columns) - rows + 1));
   const root = useRef<HTMLDivElement>(null);
+  // With more or fewer columns, what was on top stays there.
+  const columnsBefore = useRef(columns);
+  if (columnsBefore.current !== columns) {
+    const before = columnsBefore.current;
+    columnsBefore.current = columns;
+    setTop((current) => Math.floor((current * before) / columns));
+  }
   const totalRows = Math.ceil(items.length / columns);
   const first = Math.max(0, Math.min(top, totalRows - 1));
   const rowHeight = cellHeight + gapY;

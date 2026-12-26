@@ -2,6 +2,8 @@
 package com.zoooz.mobile.data
 
 import com.zoooz.mobile.text.Language
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 import kotlinx.serialization.Serializable
 
 const val LATEST_LIMIT = 20
@@ -54,6 +56,33 @@ enum class CardShape { TALL, WIDE }
 @Serializable
 enum class TitlePlace { ON, UNDER }
 
+/** On a wide screen: whether the open list of categories has its own place next to the titles or lies over them. */
+@Serializable
+enum class CategoryMenu { BESIDE, COVER }
+
+/** A page the viewer added to the tabs. */
+@Serializable
+data class CustomTab(val name: String, val url: String)
+
+const val CUSTOM_TABS_LIMIT = 3
+
+/** The address of a page from what was typed, or null when it isn't one. Only websites. */
+fun webAddress(typed: String): String? {
+    val text = typed.trim()
+    if (text.isEmpty() || text.any { it.isWhitespace() }) return null
+    val scheme = Regex("^([a-z][a-z0-9+.-]*):(?!\\d)", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.lowercase()
+    if (scheme != null && scheme != "http" && scheme != "https") return null
+    // Something in the home, like a media server, rarely has https.
+    val home = Regex("""^(localhost|\d+\.\d+\.\d+\.\d+)(?=[:/]|$)""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+    val url = try {
+        Url(if (scheme != null) text else "${if (home) "http" else "https"}://$text")
+    } catch (e: Exception) {
+        return null
+    }
+    val web = url.protocol == URLProtocol.HTTP || url.protocol == URLProtocol.HTTPS
+    return if (web && (url.host == "localhost" || Regex("""[^.]\.[^.]""").containsMatchIn(url.host))) url.toString() else null
+}
+
 @Serializable
 data class AppData(
     val sources: List<Source> = emptyList(),
@@ -80,6 +109,10 @@ data class AppData(
     /** Whether Favorites and YouTube have a tab. */
     val favoritesTab: Boolean = true,
     val youtubeTab: Boolean = true,
+    val customTabs: List<CustomTab> = emptyList(),
+    val categoryMenu: CategoryMenu = CategoryMenu.BESIDE,
+    /** Look up where openings are, and offer to skip them. */
+    val skipIntro: Boolean = true,
     /** The kinds Home's "Recently opened" row holds, as ticked in Settings. */
     val recentKinds: Set<Kind> = setOf(Kind.SERIES),
     /** The TV this phone is a remote for. */

@@ -87,6 +87,11 @@ private fun JsonElement?.raw(): String? = (this as? JsonPrimitive)?.takeIf { it 
 private fun JsonElement?.text(): String? = raw()?.takeIf { it.isNotEmpty() && it != "0" }
 private fun JsonElement?.year(): String? = text()?.let { Regex("""(19|20)\d\d""").find(it)?.value }
 private fun JsonElement?.firstImage(): String? = if (this is JsonArray) firstOrNull().text() else text()
+
+/** Providers send either a video's id or a link to it. */
+private fun JsonElement?.youtubeId(): String? =
+    text()?.let { Regex("""(?:^|[?&]v=|youtu\.be/|/embed/)([\w-]{11})(?![\w-])""").find(it)?.groupValues?.get(1) }
+
 private fun JsonElement?.int(): Int? = raw()?.toDoubleOrNull()?.toInt()?.takeIf { it != 0 }
 
 suspend fun signIn(source: Source, getJson: GetJson) {
@@ -192,6 +197,11 @@ suspend fun loadDetails(source: Source, item: Item, getJson: GetJson): Details {
         duration = info["duration"].text(),
         backdrop = info["backdrop_path"].firstImage(),
         image = (info["movie_image"] ?: info["cover"]).text(),
+        trailer = (info["youtube_trailer"] ?: info["trailer"]).youtubeId(),
+        tmdb = (info["tmdb_id"] ?: info["tmdb"]).text()?.takeIf { id -> id.all { it.isDigit() } },
+        cast = (info["cast"] ?: info["actors"]).text(),
+        director = info["director"].text(),
+        country = info["country"].text(),
         episodes = if (series) toEpisodes(source, data["episodes"]) else emptyList(),
     )
 }

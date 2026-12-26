@@ -27,10 +27,10 @@ export const youtubeHasAds = () => !!device().tizen;
 /** The YouTube app's name on newer and older Samsung TVs. */
 const SAMSUNG_YOUTUBE = ['9Ur5IzDKqV.TizenYouTube', '111299001912'];
 
-/** Opens YouTube's TV site, where youtube.js takes the ads out and leads back here. */
-export function openYoutube(language: string, onFail: () => void) {
+/** Opens YouTube's TV site, or one video on it, where youtube.js takes the ads out and leads back here. */
+export function openYoutube(language: string, onFail: () => void, video?: string) {
   const { tizen, AndroidTv, PalmSystem } = device();
-  const page = `https://www.youtube.com/tv?jptv=${language}`;
+  const page = `https://www.youtube.com/tv?jptv=${language}${video ? `&v=${video}#/watch?v=${video}` : ''}`;
   if (tizen) {
     const open = (n: number) => {
       const next = () => (n + 1 < SAMSUNG_YOUTUBE.length ? open(n + 1) : onFail());
@@ -40,11 +40,32 @@ export function openYoutube(language: string, onFail: () => void) {
         next();
       }
     };
-    open(0);
+    if (!video) return open(0);
+    // The TV's own address for "play this in YouTube", the one phones cast to. Without it, YouTube opens on its first page.
+    fetch('http://127.0.0.1:8080/ws/apps/YouTube', { method: 'POST', body: `v=${video}` })
+      .then((answer) => !answer.ok && open(0), () => open(0));
   } else if (AndroidTv) AndroidTv.openYoutube(page);
   // LG adds youtube.js to every page this app shows (webOSUserScripts), so it can simply go there.
   else if (PalmSystem) location.href = page;
-  else window.open('https://www.youtube.com');
+  else window.open(video ? `https://www.youtube.com/watch?v=${video}` : 'https://www.youtube.com');
+}
+
+/**
+ * Opens a page the viewer added as a tab, where webtab.js keeps ads out and leads back here.
+ * Samsung doesn't let an app change another site's page, so there it opens in the TV's browser.
+ */
+export function openPage(url: string, onFail: () => void) {
+  const { tizen, AndroidTv, PalmSystem } = device();
+  if (tizen) {
+    try {
+      const view = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url);
+      tizen.application.launchAppControl(view, 'org.tizen.browser', () => {}, onFail);
+    } catch {
+      onFail();
+    }
+  } else if (AndroidTv) AndroidTv.openYoutube(url);
+  else if (PalmSystem) location.href = url;
+  else window.open(url);
 }
 
 /** On Android TV, YouTube lies over this page while it is open. */

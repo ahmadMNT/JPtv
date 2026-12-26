@@ -65,7 +65,8 @@ describe('sizes', () => {
 
   it('gets bigger with every step, keeps its shape and fits its space', () => {
     // The height of each window, and the rows that must be whole in it.
-    for (const [cells, height] of [[posterCells, 824], [resultCells, 840], [favoriteCells, 760]] as const) {
+    const narrow: typeof posterCells = (size, look) => posterCells(size, look, true);
+    for (const [cells, height] of [[posterCells, 824], [narrow, 824], [resultCells, 840], [favoriteCells, 760]] as const) {
       for (const { look } of looks) {
         const widths = steps.map((size) => cells(size, look).cellWidth);
         expect([...widths].sort((a, b) => a - b)).toEqual(widths);

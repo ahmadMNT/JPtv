@@ -120,7 +120,7 @@ fun HomeScreen(app: AppState) {
             LaunchedEffect(rows, saved.favorites, app.data.newBanner) {
                 if (!app.data.newBanner) return@LaunchedEffect
                 val wanted = saved.favorites.filter { f ->
-                    f.kind == Kind.SERIES && f.id !in lasts && rows.any { r -> r.category != null && r.items.any { it.id == f.id } }
+                    f.kind == Kind.SERIES && f.id !in lasts && rows.any { r -> r.items.any { it.key == f.key } }
                 }
                 for (series in wanted) {
                     val last = try {
@@ -134,6 +134,8 @@ fun HomeScreen(app: AppState) {
                     lasts = lasts + (series.id to last)
                 }
             }
+            fun isNew(item: Item) = app.data.newBanner && item.kind == Kind.SERIES && saved.isFavorite(item) &&
+                lasts[item.id].orEmpty().isNotEmpty() && !saved.episodeOpened(item.id, lasts.getValue(item.id))
             val menu = itemMenu(app)
             val recentMenu = itemMenu(app, inLatest = true)
             val wide = LocalWide.current
@@ -142,7 +144,7 @@ fun HomeScreen(app: AppState) {
             val cardWidth = if (LocalCardShape.current == CardShape.TALL) (if (wide) 150.dp else 112.dp) else (if (wide) 210.dp else 150.dp)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp, top = if (rail) 14.dp else 0.dp)) {
                 if (!rail) item { TopBar(app, null) { Logo() } }
-                item { Hero(app, hero, rows.first().items) }
+                item { Hero(app, hero, rows.first().items, isNew(hero)) }
                 items(rows, key = { it.id }) { row ->
                     Column {
                         Text(rowTitle(row), Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 10.dp), fontWeight = FontWeight.Bold, fontSize = if (wide) 20.sp else 16.sp)
@@ -153,8 +155,10 @@ fun HomeScreen(app: AppState) {
                                 Card(
                                     item, app.saved, { app.open(item, row.items) }, { if (recent) recentMenu(item) else menu(item) },
                                     Modifier.width(cardWidth * scale),
-                                    isNew = !recent && app.data.newBanner && item.kind == Kind.SERIES && saved.isFavorite(item) &&
-                                        lasts[item.id].orEmpty().isNotEmpty() && !saved.episodeOpened(item.id, lasts.getValue(item.id)),
+                                    isNew = isNew(item),
+                                    // For a series, how far the episode watched last got.
+                                    watchedId = saved.lastEpisode[item.id].takeIf { recent && item.kind == Kind.SERIES } ?: item.id,
+                                    playMark = recent && item.kind != Kind.LIVE && LocalTheme.current.look == Look.SHEET,
                                 )
                             }
                         }
@@ -184,7 +188,7 @@ fun metaLine(item: Item, details: Details?): String = listOfNotNull(
 ).joinToString(" · ")
 
 @Composable
-private fun Hero(app: AppState, item: Item, neighbours: List<Item>) {
+private fun Hero(app: AppState, item: Item, neighbours: List<Item>, isNew: Boolean) {
     val colors = LocalPalette.current
     val wide = LocalWide.current
     val details = rememberLoad(item.key, app.generation) { if (item.kind == Kind.LIVE) Details() else app.library().details(item) }
@@ -232,6 +236,7 @@ private fun Hero(app: AppState, item: Item, neighbours: List<Item>) {
         Box(Modifier.fillMaxSize().background(fade))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
             Text(item.name, fontFamily = headingFont(), fontSize = if (wide) 46.sp else 30.sp, lineHeight = if (wide) 52.sp else 36.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (isNew && LocalTheme.current.look == Look.SHEET) Text(t(Word.NEW_EPISODES), color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(metaLine(item, found), Modifier.padding(top = 2.dp, bottom = 12.dp), color = colors.muted, fontSize = 13.sp, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GoldButton(
@@ -246,6 +251,12 @@ private fun Hero(app: AppState, item: Item, neighbours: List<Item>) {
                     modifier = if (wide) Modifier.width(260.dp) else Modifier.weight(1f),
                     icon = Icons.play,
                 )
+                found?.trailer?.let { video ->
+                    Spacer(Modifier.width(10.dp))
+                    val open = { app.push(Screen.Trailer(item.name, video)) }
+                    // A phone has no room for the word beside the main button.
+                    if (wide) QuietButton(t(Word.TRAILER), Icons.trailer, open) else RoundButton(Icons.trailer, t(Word.TRAILER), open, size = 48.dp)
+                }
                 Spacer(Modifier.width(10.dp))
                 val favorite = saved.isFavorite(item)
                 RoundButton(

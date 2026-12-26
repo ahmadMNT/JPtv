@@ -57,6 +57,10 @@ function api(params: URLSearchParams, base: string): unknown {
     releasedate: '2026-03-01',
     rating: String(6 + (name.length % 30) / 10),
     duration: '01:52:00',
+    // Every third title has no trailer, as happens with real providers.
+    youtube_trailer: name.length % 3 ? 'aqz-KE-bpKQ' : '',
+    tmdb_id: name === 'Northern Line' ? '1396' : name === 'Desert Crown' ? '27205' : '',
+    cast: 'Mara Holt, Idris Vane, Lena Okafor, Tomas Reyes', director: 'Ines Calder', country: 'Portugal',
   });
 
   switch (params.get('action')) {

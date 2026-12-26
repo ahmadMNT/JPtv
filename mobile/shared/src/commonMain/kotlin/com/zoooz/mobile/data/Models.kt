@@ -49,6 +49,13 @@ data class Details(
     val duration: String? = null,
     val backdrop: String? = null,
     val image: String? = null,
+    /** The id of a YouTube video. */
+    val trailer: String? = null,
+    /** The title's number at themoviedb.org. */
+    val tmdb: String? = null,
+    val cast: String? = null,
+    val director: String? = null,
+    val country: String? = null,
     val episodes: List<Episode> = emptyList(),
 )
 

@@ -13,11 +13,13 @@ interface Props<T> {
   /** Cards that fit on screen. */
   visible: number;
   zone: string;
+  /** The item to have in view at first. */
+  startAt?: string;
 }
 
 /** A single sideways-scrolling row that only draws the cards near the screen. */
-export function Shelf<T>({ items, keyOf, render, cellWidth, cellHeight, gap, visible, zone }: Props<T>) {
-  const [first, setFirst] = useState(0);
+export function Shelf<T>({ items, keyOf, render, cellWidth, cellHeight, gap, visible, zone, startAt }: Props<T>) {
+  const [first, setFirst] = useState(() => Math.max(0, items.findIndex((i) => keyOf(i) === startAt) - visible + 1));
   const start = Math.max(0, Math.min(first, items.length - 1));
   const step = cellWidth + gap;
   const rtl = isRtl();

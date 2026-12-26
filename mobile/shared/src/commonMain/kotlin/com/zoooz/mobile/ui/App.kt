@@ -39,12 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +60,7 @@ import com.zoooz.mobile.data.Item
 import com.zoooz.mobile.data.Kind
 import com.zoooz.mobile.data.Library
 import com.zoooz.mobile.data.AppData
+import com.zoooz.mobile.data.CustomTab
 import com.zoooz.mobile.data.SourceType
 import com.zoooz.mobile.data.Store
 import com.zoooz.mobile.data.addLatest
@@ -79,6 +80,8 @@ sealed interface Screen {
     data class AddSource(val type: SourceType, val edit: String? = null) : Screen
     data class Search(val kind: Kind?) : Screen
     data class Details(val item: Item) : Screen
+    /** [video] is the id of a YouTube video. */
+    data class Trailer(val title: String, val video: String) : Screen
     data class Playing(
         val item: Item,
         val episode: Episode? = null,
@@ -106,6 +109,9 @@ private val Tab.icon: ImageVector
         Tab.YOUTUBE -> Icons.youtube
     }
 
+/** One tab as the bars show it: the app's own, or a website the viewer added. */
+private class BarTab(val name: String, val icon: ImageVector, val chosen: Boolean, val open: () -> Unit)
+
 class MenuChoice(val label: String, val icon: ImageVector?, val action: () -> Unit)
 
 /** The choices that appear after pressing and holding something, or pressing a button that has several. */
@@ -113,7 +119,15 @@ class Menu(val title: String, val choices: List<MenuChoice>)
 
 class AppState(val platform: Platform) {
     val store = Store(platform)
-    var tab by mutableStateOf(Tab.HOME)
+    private var ownTab by mutableStateOf(Tab.HOME)
+    /** The website open instead of one of the app's own tabs. */
+    var web by mutableStateOf<CustomTab?>(null)
+    var tab: Tab
+        get() = ownTab
+        set(value) {
+            ownTab = value
+            web = null
+        }
     val stack = mutableStateListOf<Screen>()
     var menu by mutableStateOf<Menu?>(null)
 
@@ -203,7 +217,7 @@ fun App(platform: Platform) {
             LocalTitlePlace provides data.titlePlace,
         ) {
         val top = app.stack.lastOrNull()
-        SystemBack(enabled = top != null || app.tab != Tab.HOME) {
+        SystemBack(enabled = top != null || app.tab != Tab.HOME || app.web != null) {
             if (app.stack.isNotEmpty()) app.pop() else app.tab = Tab.HOME
         }
         val states = rememberSaveableStateHolder()
@@ -218,6 +232,7 @@ fun App(platform: Platform) {
                         is Screen.AddSource -> Centered { AddSourceScreen(app, top.type, top.edit) }
                         is Screen.Search -> Centered(720.dp) { SearchScreen(app, top.kind) }
                         is Screen.Details -> DetailsScreen(app, top.item)
+                        is Screen.Trailer -> TrailerScreen(app, top)
                         is Screen.Playing -> {}
                     }
                 }
@@ -225,7 +240,9 @@ fun App(platform: Platform) {
             source == null -> WelcomeScreen(app)
             else -> {
                 val content: @Composable () -> Unit = {
-                    states.SaveableStateProvider("tab ${app.tab} $source ${app.generation}") {
+                    val web = app.web
+                    if (web != null) CustomTabScreen(app, web)
+                    else states.SaveableStateProvider("tab ${app.tab} $source ${app.generation}") {
                         when (app.tab) {
                             Tab.HOME -> HomeScreen(app)
                             Tab.MOVIES -> BrowseScreen(app, Kind.MOVIE)
@@ -286,6 +303,11 @@ private fun PairQuestion(app: AppState) {
     ) { PairLinks.pending = null }
 }
 
+@Composable
+private fun barTabs(app: AppState): List<BarTab> =
+    app.tabs.map { tab -> BarTab(t(tab.word), tab.icon, app.web == null && tab == app.tab) { app.tab = tab } } +
+        app.data.customTabs.map { tab -> BarTab(tab.name, Icons.web, tab == app.web) { app.web = tab } }
+
 /** The bar the tabs sit on, and what is on it. Aurora's is black in light too. */
 @Composable
 private fun barColor(): Color = if (LocalTheme.current.tabs == TabStyle.BLOCK) Color(0xFF080705) else LocalPalette.current.panel
@@ -295,6 +317,7 @@ private fun tabColor(chosen: Boolean): Color {
     val colors = LocalPalette.current
     return when {
         LocalTheme.current.tabs == TabStyle.BLOCK -> if (chosen) Color.White else Color(0xFFB9B8B5)
+        chosen && LocalTheme.current.tabs == TabStyle.FILL -> colors.ink
         chosen -> colors.accent
         else -> colors.muted
     }
@@ -307,9 +330,9 @@ private fun Modifier.tabMark(chosen: Boolean): Modifier {
     if (!chosen) return this
     return when (LocalTheme.current.tabs) {
         TabStyle.PLAIN -> this
-        TabStyle.LINE -> drawBehind { drawRect(colors.accent, size = Size(size.width, 3.dp.toPx())) }
         TabStyle.PILL -> clip(CircleShape).background(colors.text.copy(alpha = .13f))
         TabStyle.BLOCK -> background(Color(0xFF262524))
+        TabStyle.FILL -> clip(RoundedCornerShape(9.dp)).background(colors.highlight)
     }
 }
 
@@ -332,24 +355,25 @@ private fun SideBar(app: AppState) {
         Spacer(Modifier.height(22.dp))
         // Big tabs can be taller than the screen, so they scroll.
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            app.tabs.forEach { tab ->
-                val chosen = tab == app.tab
+            barTabs(app).forEach { tab ->
+                val chosen = tab.chosen
                 val color = tabColor(chosen)
                 val plain = LocalTheme.current.tabs == TabStyle.PLAIN
                 Column(
                     Modifier.padding(vertical = 3.dp).width(88.dp * scale).clip(corners(16.dp))
                         .then(if (plain) Modifier.background(if (chosen) colors.accent.copy(alpha = .16f) else Color.Transparent) else Modifier.tabMark(chosen))
-                        .clickable { app.tab = tab }.padding(vertical = 10.dp * scale),
+                        .clickable(onClick = tab.open).padding(vertical = 10.dp * scale),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(tab.icon, null, Modifier.size(24.dp * scale), tint = color)
                     Text(
-                        t(tab.word),
+                        tab.name,
                         Modifier.padding(top = 4.dp),
                         color = color,
                         fontSize = 12.sp * scale,
                         fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -367,16 +391,16 @@ private fun SideBar(app: AppState) {
 private fun BottomBar(app: AppState) {
     val scale = app.data.tabSize.tabScale
     TabRow(Modifier.fillMaxWidth().background(barColor()).navigationBarsPadding().padding(top = 8.dp, bottom = 6.dp)) {
-        app.tabs.forEach { tab ->
-            val chosen = tab == app.tab
+        barTabs(app).forEach { tab ->
+            val chosen = tab.chosen
             val color = tabColor(chosen)
             Column(
-                Modifier.tabMark(chosen).clickable { app.tab = tab }.padding(horizontal = 3.dp, vertical = 3.dp * scale),
+                Modifier.tabMark(chosen).clickable(onClick = tab.open).padding(horizontal = 3.dp, vertical = 3.dp * scale),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(tab.icon, null, Modifier.size(23.dp * scale), tint = color)
                 Text(
-                    t(tab.word),
+                    tab.name,
                     Modifier.padding(top = 3.dp),
                     color = color,
                     fontSize = 11.sp * scale,

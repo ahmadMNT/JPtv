@@ -1,7 +1,7 @@
 /** Sections on the side: General, Tabs and items, Player, Subtitles and Playlists. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, type Word } from '../i18n';
-import { focusedByPointer } from '../nav/focus';
+import { focusDefault, focusedByPointer } from '../nav/focus';
 import { youtubeHasAds } from '../platform/device';
 import { clearImageCache, imageCacheSize } from '../platform/imageCache';
 import {
@@ -11,12 +11,13 @@ import {
 import { formatStep } from '../player/time';
 import { useRouter } from '../router';
 import { forgetLibrary } from '../sources/library';
-import { EXTRA_TABS, SKIP_CHOICES } from '../store/data';
+import { CUSTOM_TABS_LIMIT, EXTRA_TABS, SKIP_CHOICES, webAddress } from '../store/data';
 import { getData, removeSource, setData, useData } from '../store/store';
 import { CardFace } from '../ui/Cards';
-import { useAutoFocus } from '../ui/common';
+import { keepInView, useAutoFocus } from '../ui/common';
 import { Focusable } from '../ui/Focusable';
 import { LanguageChips } from '../ui/LanguageChips';
+import { TvInput } from '../ui/TvInput';
 import { cardLook, homeCards } from '../ui/sizes';
 import { APPEARANCES, COLORS, SWATCHES, THEMES, themeOf } from '../ui/theme';
 import { PhoneRemote } from './PhoneRemote';
@@ -135,12 +136,66 @@ function General() {
       <Choices zone="new-banner" options={['on', 'off'] as const} value={data.newBanner ? 'on' : 'off'}
         label={(state) => t(state)} onPick={(state) => setData({ ...getData(), newBanner: state === 'on' })} />
 
-      <h3>{t('extraTabs')} <small>{t(youtubeHasAds() ? 'youtubeHelpSamsung' : 'youtubeHelp')}</small></h3>
-      <Ticks zone="extra-tabs" options={EXTRA_TABS} ticked={data.extraTabs} label={(tab) => t(tab)}
-        onChange={(extraTabs) => setData({ ...getData(), extraTabs })} />
-
       <ImageCache />
     </>
+  );
+}
+
+/** The websites the viewer added to the menu, and a small form for another one. */
+function CustomTabs() {
+  const { customTabs } = useData();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [error, setError] = useState<Word>();
+  const root = useRef<HTMLDivElement>(null);
+  /** What was pressed is gone afterwards, so the focus needs a new place. */
+  const refocus = () => setTimeout(() => focusDefault(root.current), 30);
+
+  const close = () => {
+    setAdding(false);
+    setName('');
+    setAddress('');
+    setError(undefined);
+    refocus();
+  };
+  const save = () => {
+    const url = webAddress(address);
+    if (!url) return setError('badAddress');
+    if (customTabs.some((tab) => tab.url === url)) return setError('tabExists');
+    setData({ ...getData(), customTabs: [...customTabs, { name: name.trim() || new URL(url).hostname.replace(/^www\./, ''), url }] });
+    close();
+  };
+  const remove = (url: string) => {
+    setData({ ...getData(), customTabs: customTabs.filter((tab) => tab.url !== url) });
+    refocus();
+  };
+
+  return (
+    <div ref={root}>
+      <h3>{t('customTabs')} <small>{t(youtubeHasAds() ? 'customTabsHelpSamsung' : 'customTabsHelp')}</small></h3>
+      {customTabs.map((tab) => (
+        <div class="custom-tab" key={tab.url} data-zone={`tab-${tab.url}`}>
+          <p><b>{tab.name}</b><small dir="ltr">{tab.url}</small></p>
+          <Focusable class="chip" onClick={() => remove(tab.url)}>{t('remove')}</Focusable>
+        </div>
+      ))}
+      {adding ? (
+        <>
+          <TvInput label={t('tabAddress')} value={address} onChange={setAddress} placeholder="example.com" autoFocus />
+          <TvInput label={t('nameOptional')} value={name} onChange={setName} />
+          {error && <p class="error">{t(error)}</p>}
+          <div class="chips" data-zone="save-tab">
+            <Focusable class="chip" onClick={save}>{t('save')}</Focusable>
+            <Focusable class="chip" onClick={close}>{t('cancel')}</Focusable>
+          </div>
+        </>
+      ) : customTabs.length < CUSTOM_TABS_LIMIT && (
+        <div class="chips" data-zone="add-tab">
+          <Focusable class="chip" autoFocus onClick={() => (setAdding(true), refocus())}>{t('addTab')}</Focusable>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -152,6 +207,12 @@ function Display() {
       <h3>{t('tabSize')} <small>{t('tabSizeHelp')}</small></h3>
       <Choices zone="tab-size" options={TEXT_SIZES} value={data.tabSize} label={(size) => t(size)}
         onPick={(tabSize) => setData({ ...getData(), tabSize })} />
+
+      <h3>{t('extraTabs')} <small>{t(youtubeHasAds() ? 'youtubeHelpSamsung' : 'youtubeHelp')}</small></h3>
+      <Ticks zone="extra-tabs" options={EXTRA_TABS} ticked={data.extraTabs} label={(tab) => t(tab)}
+        onChange={(extraTabs) => setData({ ...getData(), extraTabs })} />
+
+      <CustomTabs />
 
       <h3>{t('itemSize')} <small>{t('itemSizeHelp')}</small></h3>
       <Choices zone="item-size" options={TEXT_SIZES} value={data.itemSize} label={(size) => t(size)}
@@ -169,6 +230,10 @@ function Display() {
       <Choices zone="title-place" options={['on', 'under'] as const} value={data.titlePlace}
         label={(place) => t(place === 'on' ? 'titleOnImage' : 'titleUnderImage')}
         onPick={(titlePlace) => setData({ ...getData(), titlePlace })} />
+
+      <h3>{t('categoryMenu')} <small>{t('categoryMenuHelp')}</small></h3>
+      <Choices zone="category-menu" options={['beside', 'cover'] as const} value={data.categoryMenu}
+        label={(place) => t(place)} onPick={(categoryMenu) => setData({ ...getData(), categoryMenu })} />
 
       <h3>{t('channelLayout')}</h3>
       <Choices zone="channel-layout" options={['list', 'grid'] as const} value={data.channelLayout}
@@ -191,11 +256,16 @@ function SampleCard() {
 /** Everything about watching. */
 function PlayerSettings() {
   const data = useData();
+  const { look } = themeOf(data.theme);
   return (
     <>
       <h3>{t('skipTime')} <small>{t('skipHelp')}</small></h3>
       <Choices zone="skip" options={SKIP_CHOICES} value={data.skipSeconds} label={formatStep}
         onPick={(skipSeconds) => setData({ ...getData(), skipSeconds })} />
+
+      <h3>{t('skipIntroSetting')} <small>{t('skipIntroHelp')}</small></h3>
+      <Choices zone="skip-intro" options={['on', 'off'] as const} value={data.skipIntro ? 'on' : 'off'}
+        label={(state) => t(state)} onPick={(state) => setData({ ...getData(), skipIntro: state === 'on' })} />
 
       <h3>{t('timeSize')}</h3>
       <div class={`times-${data.timeSize}`}>
@@ -204,13 +274,18 @@ function PlayerSettings() {
         <div class="timeline time-sample" dir="ltr"><span>12:34</span><div class="bar"><i style={{ width: '30%' }} /></div><span>1:45:00</span></div>
       </div>
 
+      {/* Themes with their own player open the episodes in one way only. */}
+      {look !== 'sheet' && <>
       <h3>{t('menuSide')}</h3>
       <Choices zone="menu-side" options={['right', 'left'] as const} value={data.menuSide} label={(side) => t(side)}
         onPick={(menuSide) => setData({ ...getData(), menuSide })} />
+      </>}
 
+      {!look && <>
       <h3>{t('menuBackground')}</h3>
       <Choices zone="menu-background" options={['shadow', 'blur'] as const} value={data.menuBackground}
         label={(background) => t(background)} onPick={(menuBackground) => setData({ ...getData(), menuBackground })} />
+      </>}
     </>
   );
 }
@@ -303,17 +378,6 @@ function Playlists() {
       </div>
     </>
   );
-}
-
-/** Scrolls a section that is longer than the screen, so what the remote moved onto is in the middle. */
-function keepInView(event: FocusEvent) {
-  if (focusedByPointer()) return;
-  const panel = event.currentTarget as HTMLElement;
-  const box = panel.getBoundingClientRect();
-  const row = (event.target as HTMLElement).getBoundingClientRect();
-  // The app is drawn at 1920 wide and scaled to the screen.
-  const scale = box.height / panel.offsetHeight || 1;
-  panel.scrollTop += ((row.top + row.bottom) / 2 - (box.top + box.bottom) / 2) / scale;
 }
 
 export function Settings({ active }: { active: boolean }) {

@@ -39,6 +39,10 @@ export const AudioIcon = () => (
   <Icon><path d="M4 9h4l5-4v14l-5-4H4zM16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12" /></Icon>
 );
 
+export const MenuIcon = () => <Icon><path d="M4 6h16M4 12h16M4 18h10" /></Icon>;
+export const TrailerIcon = () => <Icon><rect x="3" y="5" width="18" height="14" rx="1.500" /><path d="M7 5v14M17 5v14M3 9.500h4M3 14.500h4M17 9.500h4M17 14.500h4" /></Icon>;
+export const BackIcon = () => <Icon><path d="M15 5l-7 7 7 7" /></Icon>;
+
 /* The tabs, for themes that show them as icons. */
 export const HomeIcon = ({ filled }: { filled?: boolean }) => <Icon filled={filled}><path d="M4 10.5L12 4l8 6.5V20H4z" /></Icon>;
 export const MoviesIcon = () => <Icon><path d="M3 10h18v10H3zM3 10l1-4.5 16-1.5 1 4zM8 5l2 4.500M13.500 4.600l2 4.500" /></Icon>;
@@ -49,4 +53,5 @@ export const LiveIcon = () => (
     <path d="M8.500 8.500a5 5 0 0 0 0 7M15.500 8.500a5 5 0 0 1 0 7M5.500 5.500a9.200 9.200 0 0 0 0 13M18.500 5.500a9.200 9.200 0 0 1 0 13" />
   </Icon>
 );
+export const WebIcon = () => <Icon><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" /></Icon>;
 export const YoutubeIcon = () => <Icon><rect x="2.500" y="5" width="19" height="14" rx="3.500" /><path d="M10 9l5.500 3-5.500 3z" fill="currentColor" /></Icon>;

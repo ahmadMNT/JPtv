@@ -66,7 +66,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
+import com.zoooz.mobile.SystemBack
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.zoooz.mobile.data.CardShape
+import com.zoooz.mobile.data.CategoryMenu
 import com.zoooz.mobile.data.ChannelLayout
 import com.zoooz.mobile.data.Program
 import com.zoooz.mobile.data.onAir
@@ -91,6 +94,9 @@ private fun wordFor(order: Order) = when (order) {
 fun BrowseScreen(app: AppState, kind: Kind) {
     val loader = rememberLoad(app.data.active?.id, app.generation, kind) { app.library().catalog(kind) }
     var selected by rememberSaveable { mutableStateOf(ALL) }
+    /** On a wide screen: the categories are open at first, go away when one is picked, and come back with their button or Back. */
+    var listOpen by rememberSaveable { mutableStateOf(true) }
+    SystemBack(enabled = LocalRail.current && !listOpen) { listOpen = true }
     Column(Modifier.fillMaxSize()) {
         TopBar(app, kind) { Heading(t(wordFor(kind))) }
         when (val state = loader.state) {
@@ -163,12 +169,31 @@ fun BrowseScreen(app: AppState, kind: Kind) {
                     }
                 }
                 if (LocalRail.current) {
-                    // A tablet held sideways: the categories are a list on the left.
-                    Row(Modifier.fillMaxSize()) {
-                        CategoryList(app, kind, categories, selected) { selected = it }
-                        Column(Modifier.weight(1f).fillMaxHeight()) {
-                            orderButton(Modifier.align(Alignment.End).padding(end = 18.dp, bottom = 10.dp))
-                            Box(Modifier.weight(1f).fillMaxWidth()) { body() }
+                    // A tablet held sideways: the categories are a list, beside the titles or over them.
+                    val covers = app.data.categoryMenu == CategoryMenu.COVER
+                    val list: @Composable (Modifier) -> Unit = { modifier ->
+                        CategoryList(app, kind, categories, selected, modifier) {
+                            selected = it
+                            listOpen = false
+                        }
+                    }
+                    Box(Modifier.fillMaxSize()) {
+                        Row(Modifier.fillMaxSize()) {
+                            if (listOpen && !covers) list(Modifier)
+                            Column(Modifier.weight(1f).fillMaxHeight()) {
+                                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (!listOpen || covers) RoundButton(Icons.menu, t(Word.CATEGORIES), { listOpen = true }, size = 38.dp)
+                                    val name = categories.firstOrNull { it.id == selected }?.let { categoryName(it) }.orEmpty()
+                                    Text(name, Modifier.weight(1f).padding(horizontal = 12.dp), fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    orderButton(Modifier)
+                                }
+                                Box(Modifier.weight(1f).fillMaxWidth()) { body() }
+                            }
+                        }
+                        if (listOpen && covers) {
+                            val colors = LocalPalette.current
+                            Box(Modifier.fillMaxSize().background(colors.bg.copy(alpha = .6f)).clickable(remember { MutableInteractionSource() }, indication = null) { listOpen = false })
+                            list(Modifier.background(colors.panel).clickable(remember { MutableInteractionSource() }, indication = null) {})
                         }
                     }
                 } else {
@@ -240,15 +265,15 @@ private fun PinButton(app: AppState, kind: Kind, category: CategoryEntry, modifi
 
 /** The same categories, one under another, for a wide screen. */
 @Composable
-private fun CategoryList(app: AppState, kind: Kind, categories: List<CategoryEntry>, selected: String, onSelect: (String) -> Unit) {
+private fun CategoryList(app: AppState, kind: Kind, categories: List<CategoryEntry>, selected: String, modifier: Modifier, onSelect: (String) -> Unit) {
     LazyColumn(
-        Modifier.width(250.dp).fillMaxHeight(),
-        contentPadding = PaddingValues(start = 18.dp, end = 8.dp, top = 2.dp, bottom = 12.dp),
+        modifier.width(340.dp).fillMaxHeight(),
+        contentPadding = PaddingValues(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(categories, key = { it.id }) { category ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CategoryChip(app, kind, category, selected, onSelect, Modifier.weight(1f))
+                CategoryChip(app, kind, category, selected, onSelect, Modifier.weight(1f), maxLines = 2)
                 if (!category.builtIn) {
                     PinButton(app, kind, category, Modifier.padding(start = 6.dp), size = 34.dp)
                 }
@@ -258,16 +283,10 @@ private fun CategoryList(app: AppState, kind: Kind, categories: List<CategoryEnt
 }
 
 @Composable
-private fun CategoryChip(app: AppState, kind: Kind, category: CategoryEntry, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun CategoryChip(app: AppState, kind: Kind, category: CategoryEntry, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, maxLines: Int = 1) {
     val language = LocalLanguage.current
-    val name = when (category.id) {
-        ALL -> t(Word.ALL)
-        FAVORITES -> t(Word.FAVORITES)
-        LATEST -> t(Word.LATEST)
-        else -> category.name
-    }
     Chip(
-        name,
+        categoryName(category),
         selected = category.id == selected,
         onClick = { onSelect(category.id) },
         icon = when {
@@ -288,7 +307,16 @@ private fun CategoryChip(app: AppState, kind: Kind, category: CategoryEntry, sel
             }
         },
         modifier = modifier,
+        maxLines = maxLines,
     )
+}
+
+@Composable
+private fun categoryName(category: CategoryEntry) = when (category.id) {
+    ALL -> t(Word.ALL)
+    FAVORITES -> t(Word.FAVORITES)
+    LATEST -> t(Word.LATEST)
+    else -> category.name
 }
 
 /** Three across on a phone, or two when the cards are wide; more on a bigger screen or with smaller items. */

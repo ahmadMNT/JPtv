@@ -24,13 +24,18 @@ An IPTV player for TVs. It plays your own M3U link or Xtream login and ships wit
 | Search one section | Press the search button while in Live TV, Movies or Series. From Home it searches everything |
 | Switch to Arabic or English | Settings, then **Language**. The search keyboard also has its own switch |
 | Switch between dark and light | Settings, then **General**, then **Appearance** |
-| Change the look: Classic, Press, Cinema, Royal or Aurora | Settings, **General**, **Theme** |
-| Change the color of any theme: gold, red, blue or green | Settings, **General**, **Color**. Picking a theme first sets the color it was designed in |
-| Reach the tabs in Aurora, which has them down the side | Press **Left** (**Right** in Arabic) |
+| Change the look: Classic, Onyx, Cinema, Violet or Aurora | Settings, **General**, **Theme** |
+| Change the color of any theme: gold, red, blue, green or violet | Settings, **General**, **Color**. Picking a theme first sets the color it was designed in |
+| Reach the tabs in Onyx, Violet and Aurora, which have them down the side | Press **Left** (**Right** in Arabic) |
 | Change the keyboard letter size or playback time size | Settings, then **General** |
 | Change subtitle size, color, position or alignment | Settings, then **Subtitles** |
 | Come back from YouTube | Press **Back** three times quickly, hold it, or click the JPtv button at the top right |
-| Hide the Favorites or YouTube tab | Settings, **General**, **Additional tabs** |
+| Hide the Favorites or YouTube tab | Settings, **Tabs, items, titles**, **Additional tabs** |
+| Add a website as a tab (up to 3) | Settings, **Tabs, items, titles**, **Your own tabs**. Hold **Back** to return from it |
+| Choose a category in Live TV, Movies and Series | Move to it and press **OK**. The menu then goes away; **Back**, the arrow towards it, or the menu button brings it back |
+| Put the category menu over the items instead of beside them | Settings, **Tabs, items, titles**, **Category menu** |
+| Watch a trailer | The **Trailer** button on Home and on the title's page. It appears only when the provider sends one |
+| Skip the intro | Press **OK** on **Skip intro**. It appears only when the intro is known. Turn it off in Settings, **Player** |
 | Change the size of tabs, items or titles, make items tall or wide, or put titles under the pictures | Settings, then **Tabs, items, titles** |
 | Show Live TV as a grid instead of the list with a preview | Settings, then **Tabs, items, titles**, then **Live TV channels**. The program guide in the list needs an Xtream login whose provider has one |
 | Open the episode menu from the left instead | Settings, then **Player** |
@@ -143,6 +148,8 @@ That certificate only works on your own TVs. Giving the app to other people mean
 
 - Subtitles stored inside a movie or episode file are only available on LG. Subtitles that come with an HLS stream work on all three.
 - The YouTube tab shows YouTube's TV site inside JPtv on LG and Android TV, with its ads taken out by `mobile/shared/src/commonMain/composeResources/files/youtube.js`. Samsung doesn't let an app change another site's page, so there the tab opens the TV's own YouTube app, which can show ads.
+- Tabs you add yourself open inside JPtv on LG and Android TV, with the ad servers in `mobile/shared/src/commonMain/composeResources/files/adhosts.txt` and pop-ups blocked. On Samsung they open in the TV's browser, which can show ads.
+- A trailer on Samsung opens the TV's YouTube app.
 - Some video and audio formats play on one TV and not on another.
 
 ## For development
@@ -158,6 +165,7 @@ That certificate only works on your own TVs. Giving the app to other people mean
 | `src/player` | Choosing how to play a stream, skipping |
 | `src/remote` | What a phone can ask the TV to do |
 | `src/screens` | One file per screen |
+| `src/player/intro.ts` | Finds where an intro is, on [TheIntroDB](https://theintrodb.org). It sends the title's TMDB number, the episode and its length, so it needs a provider that sends TMDB numbers |
 | `src/platform` | What differs between TVs: remote buttons, closing the app |
 | `webos` | LG app manifest and icons |
 | `webos-service` | The small LG service that listens for the phone |

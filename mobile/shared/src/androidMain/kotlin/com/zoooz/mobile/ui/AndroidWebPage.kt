@@ -11,6 +11,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -29,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import java.io.ByteArrayInputStream
 
 private fun Context.activity(): ComponentActivity = when (this) {
     is ComponentActivity -> this
@@ -76,7 +78,7 @@ private class FullScreen(private val activity: ComponentActivity) : WebChromeCli
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-private fun youtubeView(activity: ComponentActivity, script: String, fullScreen: FullScreen) = WebView(activity).apply {
+private fun webView(activity: ComponentActivity, url: String, script: String, adHosts: List<String>, fullScreen: FullScreen) = WebView(activity).apply {
     layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
     setBackgroundColor(Color.BLACK)
     settings.javaScriptEnabled = true
@@ -86,24 +88,31 @@ private fun youtubeView(activity: ComponentActivity, script: String, fullScreen:
     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
     val early = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-    if (early) WebViewCompat.addDocumentStartJavaScript(this, script, setOf("https://youtube.com", "https://*.youtube.com"))
+    // Each script checks for itself whether the page is one it is meant for.
+    if (early) WebViewCompat.addDocumentStartJavaScript(this, script, setOf("*"))
     webChromeClient = fullScreen
     webViewClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !opensInPage(request.url.toString())
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val host = request.url.host
+            val ad = host != null && !request.isForMainFrame && adHosts.any { host == it || host.endsWith(".$it") }
+            return if (ad) WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
+        }
 
         // For phones whose WebView is too old for the line above. The script itself runs only once a page.
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (!early) view.evaluateJavascript(script, null)
         }
     }
-    loadUrl(YOUTUBE_HOME)
+    loadUrl(url)
 }
 
 @Composable
-actual fun YoutubePage(script: String, modifier: Modifier, onLeave: () -> Unit) {
+actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier: Modifier, onLeave: () -> Unit) {
     val activity = LocalContext.current.activity()
     val fullScreen = remember { FullScreen(activity) }
-    val web = remember { youtubeView(activity, script, fullScreen) }
+    val web = remember { webView(activity, url, script, adHosts, fullScreen) }
     AndroidView(factory = { web }, modifier = modifier)
     BackHandler {
         when {

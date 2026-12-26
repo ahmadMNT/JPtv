@@ -19,6 +19,7 @@ import platform.CoreGraphics.CGRectZero
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
 import platform.UIKit.UIColor
+import platform.WebKit.WKContentRuleListStore
 import platform.WebKit.WKFullscreenState
 import platform.WebKit.WKNavigationAction
 import platform.WebKit.WKNavigationActionPolicy
@@ -54,7 +55,13 @@ private class PageRules : NSObject(), WKNavigationDelegateProtocol, WKUIDelegate
     }
 }
 
-private fun youtubeView(script: String, rules: PageRules): WKWebView {
+/** The ad servers as rules for WebKit, which then doesn't even ask them. */
+private fun blockList(hosts: List<String>) = hosts.joinToString(",", "[", "]") { host ->
+    val name = host.replace(".", "\\\\.")
+    """{"trigger":{"url-filter":"^https?://([^/]+\\.)?$name[:/]","load-type":["third-party"]},"action":{"type":"block"}}"""
+}
+
+private fun webView(url: String, script: String, adHosts: List<String>, rules: PageRules): WKWebView {
     val configuration = WKWebViewConfiguration().apply {
         allowsInlineMediaPlayback = true
         preferences.elementFullscreenEnabled = true
@@ -70,15 +77,22 @@ private fun youtubeView(script: String, rules: PageRules): WKWebView {
         // iPhones have no Back button: swiping from the edge goes back.
         allowsBackForwardNavigationGestures = true
         backgroundColor = UIColor.blackColor
-        loadRequest(NSURLRequest(NSURL(string = YOUTUBE_HOME)))
+        val open = { loadRequest(NSURLRequest(NSURL(string = url))) }
+        val store = WKContentRuleListStore.defaultStore()
+        if (adHosts.isEmpty() || store == null) open()
+        else store.compileContentRuleListForIdentifier("ads", blockList(adHosts)) { list, _ ->
+            // Without the list the script still keeps most of them out.
+            if (list != null) configuration.userContentController.addContentRuleList(list)
+            open()
+        }
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-actual fun YoutubePage(script: String, modifier: Modifier, onLeave: () -> Unit) {
+actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier: Modifier, onLeave: () -> Unit) {
     val rules = remember { PageRules() }
-    val web = remember { youtubeView(script, rules) }
+    val web = remember { webView(url, script, adHosts, rules) }
     UIKitView(
         factory = { web },
         modifier = modifier,

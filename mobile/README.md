@@ -16,11 +16,15 @@ Elsewhere, press and hold a title to favorite it, and press and hold a category 
 
 In Movies and Series, the button at the end of the categories sets the order: A-Z, Z-A, Date ascending or Date descending. Choosing the same one again goes back to the provider's order.
 
-The theme (Classic, Press, Cinema, Royal or Aurora) and its color (gold, red, blue or green) are in Settings, the same as on the TV. They live in `shared/src/commonMain/kotlin/com/zoooz/mobile/ui/Theme.kt`.
+The theme (Classic, Onyx, Cinema, Violet or Aurora) and its color (gold, red, blue, green or violet) are in Settings, the same as on the TV. Onyx and Violet also arrange a title's page and the player in their own way. They live in `shared/src/commonMain/kotlin/com/zoooz/mobile/ui/Theme.kt`.
 
 Tab size, item size and shape (tall or wide), title size and position (on or under the picture), and whether Live TV is a list or a grid are in Settings.
 
 The **YouTube** tab is YouTube's own website with its ads taken out. The script that does it (`shared/src/commonMain/composeResources/files/youtube.js`) is shared with the TV app and will need updating when YouTube changes its pages. Hide the tab in Settings, **Additional tabs**, where Favorites can be hidden too.
+
+**Your own tabs** in Settings adds up to three websites to the tabs. They open inside the app with pop-ups and known ad servers blocked (`webtab.js` and `adhosts.txt`, beside `youtube.js` and also shared with the TV app).
+
+**Trailer** appears on Home and on a title's page when the provider sends one, and plays on YouTube inside the app. **Skip intro** appears in the player when [TheIntroDB](https://theintrodb.org) knows where the intro is. That site gets the title's TMDB number, the episode and its length; turn it off in Settings, **Skip intro button**.
 
 ## TV remote
 
@@ -59,7 +63,7 @@ Android plays HLS, MPEG-TS, MP4 and MKV. iPhone and iPad use Apple's player for 
 
 ## Tablets
 
-On a screen 600 dp wide or more the layout adapts: bigger home banner and cards, more posters per row. When held sideways (900 dp or more) the tabs move to a side bar, Movies and Series get a category list on the left, and the detail page puts the poster beside the info. Forms and settings stay a readable width. Tablets rotate freely; phones stay upright, and the player is always sideways.
+On a screen 600 dp wide or more the layout adapts: bigger home banner and cards, more posters per row. When held sideways (900 dp or more) the tabs move to a side bar, Live TV, Movies and Series get a category list on the left (it goes away once you pick one, and comes back with its button or Back; Settings, **Category menu**, puts it over the items instead of beside them), and the detail page puts the poster beside the info. Forms and settings stay a readable width. Tablets rotate freely; phones stay upright, and the player is always sideways.
 
 ## Tests
 

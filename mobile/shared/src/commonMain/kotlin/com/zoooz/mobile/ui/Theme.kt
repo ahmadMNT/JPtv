@@ -31,23 +31,15 @@ import com.zoooz.mobile.StatusBarIcons
 import com.zoooz.mobile.data.AppData
 import com.zoooz.mobile.data.Appearance
 import com.zoooz.mobile.res.Res
-import com.zoooz.mobile.res.alexandria_400
-import com.zoooz.mobile.res.alexandria_700
 import com.zoooz.mobile.res.almarai_400
 import com.zoooz.mobile.res.almarai_700
-import com.zoooz.mobile.res.archivo_400
-import com.zoooz.mobile.res.archivo_700
 import com.zoooz.mobile.res.ibm_plex_sans_arabic_400
 import com.zoooz.mobile.res.ibm_plex_sans_arabic_700
 import com.zoooz.mobile.res.inter_400
 import com.zoooz.mobile.res.inter_700
-import com.zoooz.mobile.res.noto_kufi_arabic_400
-import com.zoooz.mobile.res.noto_kufi_arabic_700
 import com.zoooz.mobile.res.outfit
 import com.zoooz.mobile.res.poppins_400
 import com.zoooz.mobile.res.poppins_700
-import com.zoooz.mobile.res.urbanist_400
-import com.zoooz.mobile.res.urbanist_700
 import com.zoooz.mobile.text.Language
 import com.zoooz.mobile.text.Word
 import org.jetbrains.compose.resources.Font
@@ -65,28 +57,40 @@ enum class Theme(
     val chip: Shape = CircleShape,
     val round: Shape = CircleShape,
     val tabs: TabStyle = TabStyle.PLAIN,
+    /** How it arranges a title's page and the player, when not the usual way. */
+    val look: Look? = null,
 ) {
     CLASSIC("classic", Word.CLASSIC, ThemeColor.GOLD),
-    PRESS("press", Word.PRESS, ThemeColor.RED, true, RectangleShape, RectangleShape, RectangleShape, TabStyle.LINE),
+    ONYX("onyx", Word.ONYX, ThemeColor.GREEN, true, RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), TabStyle.BLOCK, Look.SHEET),
     CINEMA("cinema", Word.CINEMA, ThemeColor.RED, button = RoundedCornerShape(12.dp), tabs = TabStyle.PILL),
-    ROYAL("royal", Word.ROYAL, ThemeColor.GOLD, tabs = TabStyle.PILL),
+    VIOLET("violet", Word.VIOLET, ThemeColor.VIOLET, false, RoundedCornerShape(9.dp), RoundedCornerShape(9.dp), RoundedCornerShape(12.dp), TabStyle.FILL, Look.CARDS),
     AURORA("aurora", Word.AURORA, ThemeColor.GREEN, true, RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), TabStyle.BLOCK),
 }
 
-/** How the open tab stands out: only by color, by a line, by a rounded shape, or by a block on a bar that is always black. */
-enum class TabStyle { PLAIN, LINE, PILL, BLOCK }
+/** How the open tab stands out: only by color, by a rounded shape, by a block on a bar that is always black, or by a block of color. */
+enum class TabStyle { PLAIN, PILL, BLOCK, FILL }
+
+/**
+ * [SHEET] opens episodes and languages in a strip above the progress bar, and has seasons in a column where there is room.
+ * [CARDS] stacks a title's buttons, and opens them as cards under the icons at the top of the player.
+ */
+enum class Look { SHEET, CARDS }
 
 enum class ThemeColor(val id: String, val word: Word, val swatch: Color) {
     GOLD("gold", Word.GOLD, Color(0xFFCFA64A)),
     RED("red", Word.RED, Color(0xFFD63A40)),
     BLUE("blue", Word.BLUE, Color(0xFF3F7DE0)),
     GREEN("green", Word.GREEN, Color(0xFF2FA56C)),
+    VIOLET("violet", Word.VIOLET, Color(0xFF8B45E0)),
 }
 
+/** Two themes were replaced. Their colors were part of them, so the new ones start in their own. */
+private val REPLACED = mapOf("press" to Theme.ONYX, "royal" to Theme.VIOLET)
+
 /** What was picked in Settings. Older versions had only colors, saved as the theme, and called three of them something else. */
-val AppData.look: Theme get() = Theme.entries.firstOrNull { it.id == theme } ?: Theme.CLASSIC
+val AppData.look: Theme get() = Theme.entries.firstOrNull { it.id == theme } ?: REPLACED[theme] ?: Theme.CLASSIC
 val AppData.lookColor: ThemeColor
-    get() = ThemeColor.entries.firstOrNull { it.id == color } ?: when (theme) {
+    get() = REPLACED[theme]?.color ?: ThemeColor.entries.firstOrNull { it.id == color } ?: when (theme) {
         "gold" -> ThemeColor.GOLD
         "ruby" -> ThemeColor.RED
         "sapphire" -> ThemeColor.BLUE
@@ -142,6 +146,10 @@ private fun classicDark(color: ThemeColor) = when (color) {
         Color(0xFFB8D4FF), Color(0xFF4F8AE6), Color(0xFF1F428F), Color(0xFF050917),
         Color(0xFF0C1736), Color(0xFF14275A), Color(0xFFEFF4FD), Color(0xFF97A9CC), Color(0xFF050D22),
     )
+    ThemeColor.VIOLET -> Palette(
+        Color(0xFFDCC4FF), Color(0xFF9A63EE), Color(0xFF4F1F9C), Color(0xFF0D0618),
+        Color(0xFF1F1038), Color(0xFF321A5A), Color(0xFFF6F0FD), Color(0xFFAE9BCC), Color(0xFF140628),
+    )
 }
 
 /** In light, every color has the same white pages; only the highlight differs. */
@@ -161,30 +169,12 @@ private fun classicLight(color: ThemeColor) = when (color) {
     ThemeColor.RED -> white(Color(0xFFEE5A62), Color(0xFFCF2B39), Color(0xFF9D1422), Color.White)
     ThemeColor.GREEN -> white(Color(0xFF2DB07F), Color(0xFF148A5E), Color(0xFF0B5E40), Color.White)
     ThemeColor.BLUE -> white(Color(0xFF5F90F2), Color(0xFF2F64D6), Color(0xFF1D46A8), Color.White)
+    ThemeColor.VIOLET -> white(Color(0xFF9A5CF0), Color(0xFF7430D4), Color(0xFF531CA6), Color.White)
 }
 
 /* ---------- The other themes. Each has [bright] for dark pages and [deep] for light ones ---------- */
 
 private class Hue(val bright: Long, val deep: Long, val fill: List<Long> = emptyList(), val onFill: Long = 0, val panel: Long = 0, val panelHigh: Long = 0, val corner: Long = 0, val lightCorner: Long = 0)
-
-/** Black, white and one color. */
-private fun press(color: ThemeColor, isLight: Boolean): Palette {
-    val hue = when (color) {
-        ThemeColor.GOLD -> Hue(0xFFF2B632, 0xFF8A6200)
-        ThemeColor.RED -> Hue(0xFFFF4A36, 0xFFD92614)
-        ThemeColor.BLUE -> Hue(0xFF5AA3FF, 0xFF1459C9)
-        ThemeColor.GREEN -> Hue(0xFF3FD07C, 0xFF0C7A41)
-    }
-    val accent = Color(if (isLight) hue.deep else hue.bright)
-    val ink = Color(if (isLight) 0xFFFFFFFF else 0xFF0D0D0E)
-    val text = Color(if (isLight) 0xFF0D0D0E else 0xFFFFFFFF)
-    return Palette(
-        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = ink,
-        panel = Color(if (isLight) 0xFFF1F1F2 else 0xFF1C1C1E), panelHigh = Color(if (isLight) 0xFFE4E4E6 else 0xFF29292C),
-        text = text, muted = Color(if (isLight) 0xFF63636A else 0xFFA0A0A6), ink = ink, isLight = isLight,
-        highlight = SolidColor(text), accent = accent, tint = text,
-    )
-}
 
 /** Near black with a colored light. */
 private fun cinema(color: ThemeColor, isLight: Boolean): Palette {
@@ -193,6 +183,7 @@ private fun cinema(color: ThemeColor, isLight: Boolean): Palette {
         ThemeColor.RED -> Hue(0xFFFF5965, 0xFFC90515, listOf(0xFFEE2A3C, 0xFFC90515), 0xFFFFFFFF, 0xFF1C1018, 0xFF33222B, 0xFF571018, 0xFFFFDFE2)
         ThemeColor.BLUE -> Hue(0xFF6EA8FF, 0xFF1459C9, listOf(0xFF3478EA, 0xFF184FBE), 0xFFFFFFFF, 0xFF0F1422, 0xFF202A40, 0xFF102A5E, 0xFFDAE7FF)
         ThemeColor.GREEN -> Hue(0xFF4FD98D, 0xFF0D7A41, listOf(0xFF1C9457, 0xFF0B6538), 0xFFFFFFFF, 0xFF0D1913, 0xFF1D3127, 0xFF0A462A, 0xFFD4F2E0)
+        ThemeColor.VIOLET -> Hue(0xFFB98AFF, 0xFF6A22D0, listOf(0xFF7F35E8, 0xFF5A1FC0), 0xFFFFFFFF, 0xFF161022, 0xFF2A2040, 0xFF341464, 0xFFEADBFF)
     }
     val text = Color(if (isLight) 0xFF18121A else 0xFFFBF9FA)
     val bg = Color(if (isLight) 0xFFFBF9FA else 0xFF09090D)
@@ -205,41 +196,42 @@ private fun cinema(color: ThemeColor, isLight: Boolean): Palette {
     )
 }
 
-/** Black and cream with a warm light in the corner. */
-private fun royal(color: ThemeColor, isLight: Boolean): Palette {
-    val hue = when (color) {
-        ThemeColor.GOLD -> Hue(0xFFE2BF66, 0xFF80600F, listOf(0xFFF0D483, 0xFFB88F38), 0xFF17130B, corner = 0xFF61491A, lightCorner = 0xFFEFDBAA)
-        ThemeColor.RED -> Hue(0xFFFF8478, 0xFF9C2720, listOf(0xFFF27468, 0xFFC8443B), 0xFF1C0504, corner = 0xFF5B1E1A, lightCorner = 0xFFF6CFC7)
-        ThemeColor.BLUE -> Hue(0xFF8FBAFF, 0xFF1F55B0, listOf(0xFFA9CAFF, 0xFF5A8FE0), 0xFF081226, corner = 0xFF1A325E, lightCorner = 0xFFCFDDEE)
-        ThemeColor.GREEN -> Hue(0xFF7FDCAC, 0xFF14683F, listOf(0xFF98E6BD, 0xFF3F9F70), 0xFF06170E, corner = 0xFF14442D, lightCorner = 0xFFCAE7CE)
-    }
-    val text = Color(if (isLight) 0xFF17130B else 0xFFFFF8E7)
-    val accent = Color(if (isLight) hue.deep else hue.bright)
-    return Palette(
-        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = Color(if (isLight) 0xFFFDF7E8 else 0xFF0A0907),
-        panel = Color(if (isLight) 0xFFFFFDF6 else 0xFF1A1813), panelHigh = Color(if (isLight) 0xFFF1E6C9 else 0xFF2B2820),
-        text = text, muted = Color(if (isLight) 0xFF746647 else 0xFFABA189), ink = Color(hue.onFill), isLight = isLight,
-        highlight = Brush.linearGradient(hue.fill.map { Color(it) }), accent = accent,
-        chosen = Brush.verticalGradient(listOf(text.copy(alpha = .26f), text.copy(alpha = .12f))), onChosen = accent,
-        tint = text, corner = Color(if (isLight) hue.lightCorner else hue.corner),
-    )
-}
-
-/** Warm black, white blocks and a little color. */
-private fun aurora(color: ThemeColor, isLight: Boolean): Palette {
+/** Warm black, white blocks and a little color. Onyx is the same on [deeper] black. */
+private fun aurora(color: ThemeColor, isLight: Boolean, deeper: Boolean = false): Palette {
     val hue = when (color) {
         ThemeColor.GOLD -> Hue(0xFFF0C35A, 0xFF80600F, corner = 0xFF3B2D10, lightCorner = 0xFFFAE8BC)
         ThemeColor.RED -> Hue(0xFFFF7D74, 0xFFB3261E, corner = 0xFF3F1414, lightCorner = 0xFFFFD8D4)
         ThemeColor.BLUE -> Hue(0xFF78B2FF, 0xFF1459C9, corner = 0xFF122442, lightCorner = 0xFFD2E3FF)
         ThemeColor.GREEN -> Hue(0xFF62E59A, 0xFF14713F, corner = 0xFF163821, lightCorner = 0xFFD0F2DD)
+        ThemeColor.VIOLET -> Hue(0xFFB98CFF, 0xFF6A22D0, corner = 0xFF28134A, lightCorner = 0xFFE6D6FF)
     }
     val text = Color(if (isLight) 0xFF0B0A08 else 0xFFFFFFFF)
     val accent = Color(if (isLight) hue.deep else hue.bright)
     return Palette(
-        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = Color(if (isLight) 0xFFF4F6F4 else 0xFF080705),
+        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = Color(if (isLight) 0xFFF4F6F4 else if (deeper) 0xFF050403 else 0xFF080705),
         panel = Color(if (isLight) 0xFFFFFFFF else 0xFF1A1918), panelHigh = Color(if (isLight) 0xFFE1E6E1 else 0xFF2C2B2A),
         text = text, muted = Color(if (isLight) 0xFF5D625D else 0xFFA9A8A4), ink = Color(if (isLight) 0xFFFFFFFF else 0xFF0B0A08), isLight = isLight,
         highlight = SolidColor(text), accent = accent, tint = text, corner = Color(if (isLight) hue.lightCorner else hue.corner),
+    )
+}
+
+/** Black with violet-gray panels, and buttons filled with the color. */
+private fun violet(color: ThemeColor, isLight: Boolean): Palette {
+    val hue = when (color) {
+        ThemeColor.GOLD -> Hue(0xFFF0C35A, 0xFF80600F, listOf(0xFFB98426, 0xFFE0B04C), 0xFF1B1204, corner = 0xFF35270B, lightCorner = 0xFFFAE8BE)
+        ThemeColor.RED -> Hue(0xFFFF6A72, 0xFFB3152A, listOf(0xFFC21425, 0xFFE33646), 0xFFFFFFFF, corner = 0xFF380C11, lightCorner = 0xFFFFD6D8)
+        ThemeColor.BLUE -> Hue(0xFF6EA8FF, 0xFF1A58CF, listOf(0xFF1A58CF, 0xFF3B7CF0), 0xFFFFFFFF, corner = 0xFF0A1B3C, lightCorner = 0xFFD0E0FF)
+        ThemeColor.GREEN -> Hue(0xFF5FE39A, 0xFF0B6B3C, listOf(0xFF0F7A45, 0xFF1F9659), 0xFFFFFFFF, corner = 0xFF0D301D, lightCorner = 0xFFCCF0DA)
+        ThemeColor.VIOLET -> Hue(0xFFA96BFF, 0xFF6F1AD0, listOf(0xFF6F1AD0, 0xFF8B35E6), 0xFFFFFFFF, corner = 0xFF200840, lightCorner = 0xFFE2D2FF)
+    }
+    val text = Color(if (isLight) 0xFF14101C else 0xFFF8F8F9)
+    val accent = Color(if (isLight) hue.deep else hue.bright)
+    return Palette(
+        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = Color(if (isLight) 0xFFF4F2FD else 0xFF050505),
+        panel = Color(if (isLight) 0xFFFFFFFF else 0xFF1E1B26), panelHigh = Color(if (isLight) 0xFFE4DFF2 else 0xFF2D2938),
+        text = text, muted = Color(if (isLight) 0xFF625A72 else 0xFFA39FAE), ink = Color(hue.onFill), isLight = isLight,
+        highlight = Brush.horizontalGradient(hue.fill.map { Color(it) }), accent = accent, tint = text,
+        corner = Color(if (isLight) hue.lightCorner else hue.corner),
     )
 }
 
@@ -247,9 +239,9 @@ fun paletteFor(theme: Theme, color: ThemeColor, appearance: Appearance): Palette
     val isLight = appearance == Appearance.LIGHT
     return when (theme) {
         Theme.CLASSIC -> if (isLight) classicLight(color) else classicDark(color)
-        Theme.PRESS -> press(color, isLight)
+        Theme.ONYX -> aurora(color, isLight, deeper = true)
         Theme.CINEMA -> cinema(color, isLight)
-        Theme.ROYAL -> royal(color, isLight)
+        Theme.VIOLET -> violet(color, isLight)
         Theme.AURORA -> aurora(color, isLight)
     }
 }
@@ -280,10 +272,8 @@ private fun bodyFont(): FontFamily {
     val arabic = LocalLanguage.current == Language.AR
     return when (LocalTheme.current) {
         Theme.CLASSIC -> FontFamily.Default
-        Theme.PRESS -> if (arabic) family(Res.font.noto_kufi_arabic_400, Res.font.noto_kufi_arabic_700) else family(Res.font.archivo_400, Res.font.archivo_700)
-        Theme.CINEMA -> if (arabic) family(Res.font.ibm_plex_sans_arabic_400, Res.font.ibm_plex_sans_arabic_700) else family(Res.font.inter_400, Res.font.inter_700)
-        Theme.ROYAL -> if (arabic) family(Res.font.alexandria_400, Res.font.alexandria_700) else family(Res.font.urbanist_400, Res.font.urbanist_700)
-        Theme.AURORA -> if (arabic) family(Res.font.almarai_400, Res.font.almarai_700) else family(Res.font.poppins_400, Res.font.poppins_700)
+        Theme.CINEMA, Theme.VIOLET -> if (arabic) family(Res.font.ibm_plex_sans_arabic_400, Res.font.ibm_plex_sans_arabic_700) else family(Res.font.inter_400, Res.font.inter_700)
+        Theme.AURORA, Theme.ONYX -> if (arabic) family(Res.font.almarai_400, Res.font.almarai_700) else family(Res.font.poppins_400, Res.font.poppins_700)
     }
 }
 

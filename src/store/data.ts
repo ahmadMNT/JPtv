@@ -32,6 +32,37 @@ export type HomeRecent = Kind[];
 export const EXTRA_TABS = ['favorites', 'youtube'] as const;
 export type ExtraTab = (typeof EXTRA_TABS)[number];
 
+/** A page the viewer added to the menu. */
+export interface CustomTab {
+  name: string;
+  url: string;
+}
+
+export const CUSTOM_TABS_LIMIT = 3;
+
+/** The address of a page from what was typed, or undefined when it isn't one. Only websites: nothing that runs in the app. */
+export function webAddress(typed: string): string | undefined {
+  const text = typed.trim();
+  if (!text || /\s/.test(text)) return undefined;
+  try {
+    // Something in the home, like a media server, rarely has https.
+    const scheme = /^(localhost|\d+\.\d+\.\d+\.\d+)(?=[:/]|$)/i.test(text) ? 'http' : 'https';
+    const url = new URL(/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text) ? text : `${scheme}://${text}`);
+    return /^https?:$/.test(url.protocol) && /[^.]\.[^.]|^localhost$|^\[/.test(url.hostname) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The viewer's tabs as saved, without anything that can't be opened. */
+export function customTabs(saved: unknown): CustomTab[] {
+  if (!Array.isArray(saved)) return [];
+  return saved
+    .filter((tab) => tab && typeof tab.name === 'string' && typeof tab.url === 'string' && webAddress(tab.url))
+    .map(({ name, url }) => ({ name, url }))
+    .slice(0, CUSTOM_TABS_LIMIT);
+}
+
 export interface AppData {
   sources: Source[];
   activeId: string | null;
@@ -57,16 +88,21 @@ export interface AppData {
   tabSize: TextSize;
   /** How Live TV shows its channels. The list has a preview and the program guide beside it. */
   channelLayout: 'grid' | 'list';
+  /** Whether the open menu of categories has its own place next to the titles or lies over them. */
+  categoryMenu: 'beside' | 'cover';
   /** The order picked in Movies and in Series. */
   order: Partial<Record<Kind, Order>>;
   /** The ones of EXTRA_TABS that are in the top menu. */
   extraTabs: ExtraTab[];
+  customTabs: CustomTab[];
   /** Edge of the screen the episode menu opens from. */
   menuSide: 'right' | 'left';
   /** What covers the video behind the episode menu. */
   menuBackground: 'shadow' | 'blur';
   /** A NEW corner on favorite series whose newest episode has not been watched. */
   newBanner: boolean;
+  /** Look up where openings are, and offer to skip them. */
+  skipIntro: boolean;
   /** The kinds Home's "Recently opened" row holds. */
   homeRecent: HomeRecent;
   subtitleStyle: SubtitleStyle;
@@ -104,12 +140,15 @@ export const emptyData = (): AppData => ({
   titlePlace: 'on',
   tabSize: 'normal',
   channelLayout: 'list',
+  categoryMenu: 'beside',
   order: {},
   extraTabs: ['favorites', 'youtube'],
+  customTabs: [],
   menuSide: 'right',
   menuBackground: 'shadow',
   homeRecent: ['series'],
   newBanner: true,
+  skipIntro: true,
   subtitleStyle: { size: 'normal', color: 'white', position: 'normal', align: 'center' },
   perSource: {},
 });

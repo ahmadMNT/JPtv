@@ -25,8 +25,8 @@
 <script>
   const KEY = 'lumo.v1';
   const CHOICES = {
-    theme: [['classic', 'Classic'], ['press', 'Press'], ['cinema', 'Cinema'], ['royal', 'Royal'], ['aurora', 'Aurora']],
-    color: [['gold', 'Gold'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green']],
+    theme: [['classic', 'Classic'], ['onyx', 'Onyx'], ['cinema', 'Cinema'], ['violet', 'Violet'], ['aurora', 'Aurora']],
+    color: [['gold', 'Gold'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green'], ['violet', 'Violet']],
     appearance: [['dark', 'Dark'], ['light', 'Light']],
     language: [['en', 'English'], ['ar', 'العربية']],
     page: [['0', 'Home'], ['1', 'Movies'], ['2', 'Series'], ['3', 'Live TV'], ['settings', 'Settings']],
@@ -34,7 +34,7 @@
     titlePlace: [['on', 'Title on image'], ['under', 'Title under']],
   };
   /** The color each theme was designed in, as in src/ui/theme.ts. */
-  const DESIGNED_IN = { classic: 'gold', press: 'red', cinema: 'red', royal: 'gold', aurora: 'green' };
+  const DESIGNED_IN = { classic: 'gold', onyx: 'green', cinema: 'red', violet: 'violet', aurora: 'green' };
   const picked = Object.assign({ theme: 'cinema', appearance: 'dark', language: 'en', page: '0', cardShape: 'wide', titlePlace: 'on' }, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
   picked.color = picked.color || DESIGNED_IN[picked.theme];
   const frame = document.querySelector('iframe');

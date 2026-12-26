@@ -16,14 +16,20 @@ const classicScript = (): Plugin => ({
   },
 });
 
-/** The script that runs inside YouTube's page, shared with the phone app. */
+/** The scripts that run inside YouTube's page and the viewer's own tabs, both shared with the phone app. Each checks where it is. */
 const youtubeScript = (fileName?: string): Plugin => ({
   name: 'youtube-script',
   apply: 'build',
   generateBundle() {
     if (!fileName) return;
-    const source = readFileSync('mobile/shared/src/commonMain/composeResources/files/youtube.js', 'utf8');
-    this.emitFile({ type: 'asset', fileName, source });
+    const shared = (file: string) => readFileSync(`mobile/shared/src/commonMain/composeResources/files/${file}`, 'utf8');
+    const youtube = shared('youtube.js');
+    const adHosts = shared('adhosts.txt');
+    const list = adHosts.trim().split('\n').map((host) => `'${host}'`).join(',');
+    const webtab = shared('webtab.js').replace('/* AD_HOSTS */', list);
+    this.emitFile({ type: 'asset', fileName, source: `${youtube}\n${webtab}` });
+    // Android can refuse these servers itself, before the page asks.
+    if (fileName === 'youtube.js') this.emitFile({ type: 'asset', fileName: 'adhosts.txt', source: adHosts });
   },
 });
 

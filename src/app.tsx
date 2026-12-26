@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { setLanguage, t, type Word } from './i18n';
 import { focusDefault, focusElement, moveFocus, pressOk, releaseOk } from './nav/focus';
 import { dispatchKey } from './nav/keys';
-import { exitApp, leaveFromHome, openYoutube } from './platform/device';
+import { exitApp, leaveFromHome, openPage, openYoutube } from './platform/device';
 import { keyName } from './platform/keys';
 import { setupRemote } from './remote/session';
 import { remoteTv } from './remote/tv';
-import { RouterContext, type Route, type Router } from './router';
+import { RouterContext, openTab, type Entry, type Route, type Router } from './router';
 import { AddSource, Welcome } from './screens/AddSource';
 import { Browse } from './screens/Browse';
 import { Details } from './screens/Details';
@@ -19,20 +19,41 @@ import { Search } from './screens/Search';
 import { Settings } from './screens/Settings';
 import { activeSource, getData, useData } from './store/store';
 import { Focusable } from './ui/Focusable';
-import { GearIcon, HeartIcon, HomeIcon, LiveIcon, MoviesIcon, SearchIcon, SeriesIcon, YoutubeIcon } from './ui/icons';
+import { GearIcon, HeartIcon, HomeIcon, LiveIcon, MoviesIcon, SearchIcon, SeriesIcon, WebIcon, YoutubeIcon } from './ui/icons';
 import { Mark } from './ui/Mark';
 import { applySizes } from './ui/sizes';
 import { applyTheme, themeOf } from './ui/theme';
 import { Toast, toast } from './ui/toast';
 
-interface Entry {
-  id: number;
-  route: Route;
-}
-
 let lastId = 0;
 const entry = (route: Route): Entry => ({ id: ++lastId, route });
 const startRoute = (): Route => (activeSource(getData()) ? { name: 'home' } : { name: 'welcome' });
+
+/**
+ * On LG, YouTube and the viewer's own tabs take this page's place, and coming back loads the app again.
+ * The open screens are kept for that moment, so it continues where it was left.
+ */
+const LEFT_KEY = 'jptv.left';
+
+function firstStack(): Entry[] {
+  try {
+    const left: Route[] | null = JSON.parse(sessionStorage.getItem(LEFT_KEY) ?? 'null');
+    sessionStorage.removeItem(LEFT_KEY);
+    if (left?.[0]?.name === 'home' && activeSource(getData())) return left.map(entry);
+  } catch {
+    // Nothing usable was kept: start on Home.
+  }
+  return [entry(startRoute())];
+}
+
+function keepStack(stack: Entry[]) {
+  const end = stack.findIndex((e) => e.route.name === 'player' || e.route.name === 'add');
+  try {
+    sessionStorage.setItem(LEFT_KEY, JSON.stringify((end < 0 ? stack : stack.slice(0, end)).map((e) => e.route)));
+  } catch {
+    // Storage full or blocked: the app starts on Home instead.
+  }
+}
 
 interface Tab {
   label: Word;
@@ -69,18 +90,22 @@ export function App() {
   const data = useData();
   // Set before anything below is drawn, so every screen reads the chosen language.
   setLanguage(data.language);
-  const [stack, setStack] = useState<Entry[]>(() => [entry(startRoute())]);
+  const [stack, setStack] = useState<Entry[]>(firstStack);
   const [exiting, setExiting] = useState(false);
   const stackRef = useRef(stack);
   stackRef.current = stack;
   /** What had focus on each screen, to put it back on return. */
   const memory = useRef(new Map<number, Element | null>());
+  /** What had focus last, leaving out the menu. */
+  const inScreen = useRef<Element | null>(null);
   const top = stack[stack.length - 1];
 
   const router = useMemo<Router>(() => {
     const remember = () => {
       const current = stackRef.current;
-      memory.current.set(current[current.length - 1].id, document.activeElement);
+      const focused = document.activeElement;
+      // Coming back from something opened in the menu, the page is the place to be, not the menu.
+      memory.current.set(current[current.length - 1].id, focused?.closest('.top') ? inScreen.current : focused);
     };
     const leaveFocus = () => (document.activeElement as HTMLElement | null)?.blur();
     return {
@@ -95,8 +120,9 @@ export function App() {
         setStack((s) => s.slice(0, -1));
       },
       tab: (route) => {
+        remember();
         leaveFocus();
-        setStack((s) => (route.name === 'home' ? [s[0]] : [s[0], entry(route)]));
+        setStack((s) => openTab(s, entry(route)));
       },
       restart: () => {
         leaveFocus();
@@ -124,6 +150,20 @@ export function App() {
     const saved = memory.current.get(top.id);
     if (saved?.isConnected) focusElement(saved);
   }, [top.id]);
+
+  useEffect(() => {
+    const focused = (event: FocusEvent) => {
+      const element = event.target as Element;
+      if (element.closest('[data-active-screen]')) inScreen.current = element;
+    };
+    const leaving = () => keepStack(stackRef.current);
+    document.addEventListener('focusin', focused);
+    window.addEventListener('pagehide', leaving);
+    return () => {
+      document.removeEventListener('focusin', focused);
+      window.removeEventListener('pagehide', leaving);
+    };
+  }, []);
 
   useEffect(() => {
     if (!exiting) return;
@@ -205,6 +245,11 @@ export function App() {
                 {sideTabs ? <YoutubeIcon /> : t('youtube')}
               </Focusable>
             )}
+            {data.customTabs.map((tab) => (
+              <Focusable key={tab.url} class="tab" name={tab.name} onClick={() => openPage(tab.url, () => toast(t('pageFailed')))}>
+                {sideTabs ? <WebIcon /> : tab.name}
+              </Focusable>
+            ))}
           </nav>
           <div class="icons" data-zone="icons">
             <Focusable class={searching ? 'round chosen' : 'round'} current={searching} name={t('search')}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
-import { focusDefault } from '../nav/focus';
+import { focusDefault, focusedByPointer } from '../nav/focus';
 import { useImage } from '../platform/imageCache';
 import { libraryFor } from '../sources/library';
 import { activeSource } from '../store/store';
@@ -58,6 +58,17 @@ export function useAutoFocus(ref: { current: HTMLElement | null }, active: boole
   }, [active, ready]);
 }
 
+/** Scrolls a list that is longer than its box, so what the remote moved onto is in the middle. */
+export function keepInView(event: FocusEvent) {
+  if (focusedByPointer()) return;
+  const panel = event.currentTarget as HTMLElement;
+  const box = panel.getBoundingClientRect();
+  const row = (event.target as HTMLElement).getBoundingClientRect();
+  // The app is drawn at 1920 wide and scaled to the screen.
+  const scale = box.height / panel.offsetHeight || 1;
+  panel.scrollTop += ((row.top + row.bottom) / 2 - (box.top + box.bottom) / 2) / scale;
+}
+
 export function Loading({ text = t('loading') }: { text?: string }) {
   return (
     <div class="center">
@@ -92,7 +103,11 @@ export function Backdrop({ item, details }: { item?: Item; details?: Details }) 
   );
 }
 
-export function Info({ item, details, small }: { item: Item; details?: Details; small?: boolean }) {
+export function Info({ item, details, small, note }: {
+  item: Item; details?: Details; small?: boolean;
+  /** Something to say before the facts, in the theme's color. */
+  note?: string;
+}) {
   const rating = details?.rating ?? item.rating;
   const facts = [details?.year ?? item.year, details?.duration, details?.genre ?? item.genre].filter(Boolean);
   const plot = details?.plot ?? item.plot;
@@ -100,6 +115,7 @@ export function Info({ item, details, small }: { item: Item; details?: Details; 
     <div class={small ? 'info small' : 'info'}>
       <h1 class="title">{item.name}</h1>
       <div class="meta">
+        {note && <span class="note">{note}</span>}
         {rating && <span class="star">★ {rating}</span>}
         {facts.map((fact) => <span key={fact}>{fact}</span>)}
         {item.kind === 'live' && <span class="live-tag">{t('liveTag')}</span>}

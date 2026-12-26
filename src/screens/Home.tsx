@@ -1,6 +1,7 @@
 /** The highlighted title on top; below it what you opened last and the newest of each category. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
+import { openYoutube } from '../platform/device';
 import { focusDefault, focusElement, focusedByPointer } from '../nav/focus';
 import { openItem, useRouter } from '../router';
 import { episodeOpened, isFavorite, resumePosition, seriesResume } from '../store/data';
@@ -11,7 +12,7 @@ import { CardFace, cardImage, favorite } from '../ui/Cards';
 import { Backdrop, Info, Loading, Problem, activeLibrary, useAsync, useAutoFocus, useDetails } from '../ui/common';
 import { toast } from '../ui/toast';
 import { Focusable } from '../ui/Focusable';
-import { HeartIcon } from '../ui/icons';
+import { HeartIcon, PlayIcon, TrailerIcon } from '../ui/icons';
 import { Shelf } from '../ui/Shelf';
 import { cardLook, homeCards } from '../ui/sizes';
 import { themeOf } from '../ui/theme';
@@ -58,7 +59,7 @@ export function Home({ active }: { active: boolean }) {
   useEffect(() => {
     if (!app.newBanner) return;
     const wanted = saved.favorites.filter(
-      (f) => f.kind === 'series' && !(f.id in lasts) && rows.some((r) => r.type === 'category' && r.items.some((i) => i.id === f.id)),
+      (f) => f.kind === 'series' && !(f.id in lasts) && rows.some((r) => r.items.some((i) => i.kind === 'series' && i.id === f.id)),
     );
     if (!wanted.length) return;
     let stopped = false;
@@ -126,8 +127,15 @@ export function Home({ active }: { active: boolean }) {
     router.push({ name: 'player', item: shown, queue: shown.kind === 'live' ? channelsOf(rows[current].items) : undefined });
   };
 
-  const cards = homeCards(app.itemSize, cardLook(app), themeOf(app.theme).homeRoom);
+  const { homeRoom, look } = themeOf(app.theme);
+  const cards = homeCards(app.itemSize, cardLook(app), homeRoom);
   const rowHeight = cards.cellHeight + ROW_EXTRA;
+
+  /** How much of a title, or of the episode watched last, has been seen. */
+  const seen = (item: Item) => {
+    const progress = saved.progress[item.kind === 'series' ? saved.lastEpisode[item.id] : item.id];
+    return progress?.duration ? Math.min(100, (progress.position / progress.duration) * 100) : 0;
+  };
 
   const removeRecent = (item: Item, row: HomeRow) => {
     const index = row.items.findIndex((i) => keyOf(i) === keyOf(item));
@@ -152,11 +160,16 @@ export function Home({ active }: { active: boolean }) {
     <div ref={screen} data-no-hover>
       <Backdrop item={shown} details={details} />
       <div class="home-hero">
-        <Info item={shown} details={details} small />
+        <Info item={shown} details={details} small note={look === 'sheet' && isNew(shown) ? t('newEpisodes') : undefined} />
         {/* Coming back up to the buttons scrolls the rows back to the top. */}
         <div class="actions" data-zone="actions" onFocusCapture={() => !focusedByPointer() && setRowId(undefined)}>
-          <Focusable class="btn" onClick={watch} autoFocus>{t(started ? 'resume' : 'watchNow')}</Focusable>
-          {shown.kind !== 'live' && <Focusable class="btn" onClick={() => openItem(router, shown)}>{t('details')}</Focusable>}
+          <Focusable class="btn" onClick={watch} autoFocus><PlayIcon />{t(started ? 'resume' : 'watchNow')}</Focusable>
+          {details?.trailer && (
+            <Focusable class="btn" onClick={() => openYoutube(app.language, () => toast(t('youtubeFailed')), details.trailer)}>
+              <TrailerIcon />{t('trailer')}
+            </Focusable>
+          )}
+          {shown.kind !== 'live' && <Focusable class="btn" onClick={() => openItem(router, shown)}>{!look && 'ⓘ '}{t('details')}</Focusable>}
           <Focusable class="btn icon-only" onClick={() => favorite(shown, isFavorite(saved, shown))}>
             <HeartIcon filled={isFavorite(saved, shown)} />
           </Focusable>
@@ -183,7 +196,13 @@ export function Home({ active }: { active: boolean }) {
                       onHold={() => (row.type === 'recent' ? removeRecent(item, row) : favorite(item, isFavorite(saved, item)))}>
                       <CardFace src={cardImage(item, app.cardShape)} name={item.name} contain={item.kind === 'live'}>
                         {isFavorite(saved, item) && <span class="heart on"><HeartIcon /></span>}
-                        {row.type === 'category' && isNew(item) && <span class="ribbon">{t('newLabel')}</span>}
+                        {isNew(item) && <span class="ribbon">{t('newLabel')}</span>}
+                        {look === 'sheet' && row.type === 'recent' && item.kind !== 'live' && (
+                          <>
+                            <span class="play-mark"><PlayIcon /></span>
+                            {seen(item) > 0 && <div class="progress"><i style={{ width: `${seen(item)}%` }} /></div>}
+                          </>
+                        )}
                       </CardFace>
                     </Focusable>
                   )}

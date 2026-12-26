@@ -1,7 +1,10 @@
-/** Live TV, Movies and Series: categories on the side, titles next to them. Live TV can also be a list with a preview. */
+/**
+ * Live TV, Movies and Series: the titles of one category, and a menu of categories beside or over them (Settings).
+ * Live TV can also be a list with a preview.
+ */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { t, type Word } from '../i18n';
-import { focusDefault, focusElement, focusedByPointer } from '../nav/focus';
+import { isRtl, t, type Word } from '../i18n';
+import { canMove, focusDefault, focusElement } from '../nav/focus';
 import { useKeys } from '../nav/keys';
 import { ORDERS, hasDates, inOrder, type Order } from '../order';
 import { openItem, useRouter } from '../router';
@@ -12,7 +15,7 @@ import { ChannelCard, PosterCard } from '../ui/Cards';
 import { ChannelList } from '../ui/ChannelList';
 import { Loading, Problem, activeLibrary, useAsync, useAutoFocus } from '../ui/common';
 import { Focusable } from '../ui/Focusable';
-import { CheckIcon, ClockIcon, HeartIcon, OrderIcon, PinIcon } from '../ui/icons';
+import { CheckIcon, ClockIcon, HeartIcon, MenuIcon, OrderIcon, PinIcon } from '../ui/icons';
 import { cardLook, channelCells, posterCells } from '../ui/sizes';
 import { toast } from '../ui/toast';
 import { VirtualGrid } from '../ui/VirtualGrid';
@@ -29,16 +32,22 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
   const saved = sourceData(app);
   const catalog = useAsync(() => activeLibrary().catalog(kind), [kind]);
   const [chosen, setChosen] = useState<string>(() => saved.pinned[kind][0] ?? ALL);
-  const [focusRequest, setFocusRequest] = useState<{ key: string; at: number } | null>(null);
+  /**
+   * Open at first. Moving over the categories changes nothing; pressing one shows it and puts the menu away.
+   * Back, the arrow towards it, or its button bring it back.
+   */
+  const [menuOpen, setMenuOpen] = useState(true);
+  const [focusRequest, setFocusRequest] = useState({ key: chosen, at: 0 });
   const [titleRequest, setTitleRequest] = useState<{ key: string; at: number } | null>(null);
   const [ordering, setOrdering] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLDivElement>(null);
-  const hover = useRef(0);
+  const sidebar = useRef<HTMLDivElement>(null);
+  /** The title that was selected when the menu opened. */
+  const before = useRef<Element | null>(null);
   /** The title that was opened, to come back to. */
   const opened = useRef<string | null>(null);
   useAutoFocus(screen, active, !!catalog.data);
-  useEffect(() => () => clearTimeout(hover.current), []);
 
   // Latest moves what was played to its front, so the title may no longer be where it was left.
   useEffect(() => {
@@ -57,6 +66,7 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
     return map;
   }, [catalog.data]);
   // Channels keep their numbers' order, and Latest is about what you opened last.
+  const covers = app.categoryMenu === 'cover';
   const canOrder = kind !== 'live' && chosen !== LATEST;
   const dated = useMemo(() => hasDates(catalog.data?.items ?? []), [catalog.data]);
   const orders = ORDERS.filter((o) => dated || o === 'az' || o === 'za');
@@ -80,7 +90,30 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
     const timer = setTimeout(() => focusDefault(), 30);
     return () => clearTimeout(timer);
   }, [ordering]);
-  useKeys((key) => key === 'back' && (closeOrders(), true), active && ordering);
+
+  const openMenu = () => {
+    before.current = document.activeElement;
+    setFocusRequest({ key: chosen, at: Date.now() });
+    setMenuOpen(true);
+  };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setTimeout(() => {
+      if (before.current?.isConnected && main.current?.contains(before.current)) focusElement(before.current);
+      else focusDefault(main.current);
+    }, 60);
+  };
+  useKeys((key) => {
+    if (ordering) return key === 'back' && (closeOrders(), true);
+    if (!catalog.data) return false;
+    const [towards, away] = isRtl() ? ['right', 'left'] as const : ['left', 'right'] as const;
+    // Beside the titles the arrows just go across; over them, the menu has to make way.
+    if (menuOpen) return covers && key === away && !!sidebar.current?.contains(document.activeElement) && (closeMenu(), true);
+    if (key === 'back') return openMenu(), true;
+    // At the edge of the titles, the arrow goes on into the menu.
+    if (key !== towards || !main.current?.contains(document.activeElement) || canMove(towards, main.current)) return false;
+    return openMenu(), true;
+  }, active);
 
   if (catalog.loading) return <Loading text={t(LOADING[kind])} />;
   if (catalog.error) {
@@ -94,8 +127,9 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
     : (counts.get(c.id) ?? 0);
 
   const choose = (id: string) => {
-    clearTimeout(hover.current);
+    before.current = null;
     setChosen(id);
+    closeMenu();
   };
 
   const pin = (category: CategoryEntry) => {
@@ -107,7 +141,6 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
   const current = categories.find((c) => c.id === chosen) ?? categories[0];
 
   const open = (item: Item) => {
-    clearTimeout(hover.current);
     opened.current = item.id;
     openItem(router, item, kind === 'live' ? items : undefined);
   };
@@ -122,35 +155,31 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
     else setTimeout(() => focusDefault(screen.current), 60);
   };
   const removable = chosen === LATEST;
+  /** The menu takes its own part of the screen, so fewer titles fit next to it. */
+  const beside = menuOpen && !covers;
   const asList = kind === 'live' && app.channelLayout === 'list';
   const categoryName = (item: Item) => categories.find((c) => c.id === item.categoryId)?.name ?? '';
 
   return (
     <div ref={screen}>
-      <div class="sidebar">
+      {menuOpen && covers && <div class="scrim" onClick={closeMenu} />}
+      {menuOpen && <div class={covers ? 'sidebar over' : 'sidebar'} ref={sidebar} data-column>
+        <h3>{t('categories')}</h3>
         <VirtualGrid
           zone="categories"
           items={categories}
           keyOf={(c) => c.id}
           columns={1}
-          cellWidth={360}
+          cellWidth={covers ? 680 : 520}
           cellHeight={70}
           gapY={10}
-          rows={11}
+          rows={10}
           focusRequest={focusRequest}
           render={(c) => (
             <Focusable
               class={c.id === chosen ? 'category chosen' : 'category'}
               current={c.id === chosen}
-              onFocus={() => {
-                clearTimeout(hover.current);
-                // The remote previews a category as it moves; the pointer only picks one by clicking.
-                if (!focusedByPointer()) hover.current = window.setTimeout(() => choose(c.id), 350);
-              }}
-              onClick={() => {
-                choose(c.id);
-                setTimeout(() => focusDefault(main.current), 60);
-              }}
+              onClick={() => choose(c.id)}
               onHold={c.builtIn ? undefined : () => pin(c)}
             >
               {c.id === FAVORITES && <HeartIcon />}
@@ -161,10 +190,11 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
             </Focusable>
           )}
         />
-      </div>
+      </div>}
 
-      <div class={asList ? 'main as-list' : 'main'} ref={main}>
+      <div class={`main${asList ? ' as-list' : ''}${beside ? ' beside' : ''}`} ref={main} data-column data-covered={menuOpen && covers ? '' : undefined}>
         <div class="main-head">
+          {!beside && <Focusable class="chip icon-only" menu="categories" onClick={openMenu}><MenuIcon /></Focusable>}
           <h2>{nameOf(current)}</h2>
           <small>{t(COUNT[kind], { n: items.length })}</small>
           {!current.builtIn && (
@@ -186,7 +216,7 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
             {t(chosen === FAVORITES ? 'noFavorites' : chosen === LATEST ? 'noLatest' : 'emptyCategory')}
           </p>
         ) : asList ? (
-          <ChannelList key={chosen} items={items} itemSize={app.itemSize} titleSize={app.titleSize} saved={saved} active={active} categoryName={categoryName}
+          <ChannelList key={chosen} items={items} narrow={beside} itemSize={app.itemSize} titleSize={app.titleSize} saved={saved} active={active} categoryName={categoryName}
             focusRequest={titleRequest} onOpen={open} onRemove={removable ? remove : undefined} />
         ) : kind === 'live' ? (
           <VirtualGrid
@@ -194,7 +224,7 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
             zone="titles"
             items={items}
             keyOf={(i) => i.id}
-            {...channelCells(app.itemSize)}
+            {...channelCells(app.itemSize, beside)}
             height={824}
             focusRequest={titleRequest}
             render={(item, index) => (
@@ -209,7 +239,7 @@ export function Browse({ kind, active }: { kind: Kind; active: boolean }) {
             zone="titles"
             items={items}
             keyOf={(i) => i.id}
-            {...posterCells(app.itemSize, cardLook(app))}
+            {...posterCells(app.itemSize, cardLook(app), beside)}
             height={824}
             focusRequest={titleRequest}
             render={(item, index) => (

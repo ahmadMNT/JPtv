@@ -3,6 +3,7 @@
  * data-zone groups elements; entering a zone lands on its data-current element when it has one.
  * data-column marks side-by-side areas: up and down never jump from one into the other.
  * data-side marks tabs down the side: only left and right go in and out, landing on the open tab.
+ * data-covered marks an area that lies under a menu: nothing in it can be reached.
  */
 import { nearest, type Direction } from './geometry';
 
@@ -27,7 +28,7 @@ export function hover(element: Element) {
 /** True inside a focus handler when hovering caused it, so hovering needn't act like choosing. */
 export const focusedByPointer = () => byPointer;
 
-const visible = (element: Element) => element.getBoundingClientRect().width > 0;
+const visible = (element: Element) => element.getBoundingClientRect().width > 0 && !element.closest('[data-covered]');
 
 /** An open dialog traps the focus; otherwise the whole app is searchable. */
 const searchRoot = (): ParentNode => document.querySelector('[data-modal]') ?? document;
@@ -42,6 +43,21 @@ export function focusDefault(root: ParentNode | null = document.querySelector('[
   const all = Array.from(root.querySelectorAll('.f')).filter((e) => visible(e) && !e.closest('[data-off]'));
   // Without a first choice, what is already picked beats the top of a list: landing on a category opens it.
   focusElement(all.find((e) => e.hasAttribute('data-autofocus')) ?? all.find((e) => e.hasAttribute('data-current')) ?? all[0]);
+}
+
+/** Whether there is more in the same row or column of this area, in the direction of an arrow. */
+export function canMove(direction: Direction, area: Element): boolean {
+  const current = focusedElement();
+  const zone = current?.closest('[data-zone]');
+  if (!current) return false;
+  const from = current.getBoundingClientRect();
+  const boxes = Array.from(area.querySelectorAll('.f'))
+    .filter((e) => e !== current && visible(e) && (!e.closest('[data-off]') || e.closest('[data-zone]') === zone))
+    .map((e) => e.getBoundingClientRect())
+    .filter((box) => (direction === 'left' || direction === 'right'
+      ? box.top < from.bottom && box.bottom > from.top
+      : box.left < from.right && box.right > from.left));
+  return nearest(from, boxes, direction) >= 0;
 }
 
 export function moveFocus(direction: Direction) {

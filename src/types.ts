@@ -47,6 +47,13 @@ export interface Details {
   duration?: string;
   backdrop?: string;
   image?: string;
+  /** The id of a YouTube video. */
+  trailer?: string;
+  /** The title's number at themoviedb.org. */
+  tmdb?: string;
+  cast?: string;
+  director?: string;
+  country?: string;
   episodes?: Episode[];
 }
 

@@ -17,6 +17,22 @@ export type Route =
   /** `queue` is the channel list for zapping; `episode` and `episodes` are set when playing a series. */
   | { name: 'player'; item: Item; queue?: Item[]; episode?: Episode; episodes?: Episode[] };
 
+export interface Entry {
+  id: number;
+  route: Route;
+}
+
+/**
+ * The screens after a top-menu section is chosen. A section replaces what was open; Search lies over it,
+ * so Back returns there.
+ */
+export function openTab(stack: Entry[], next: Entry): Entry[] {
+  if (next.route.name === 'home') return [stack[0]];
+  if (next.route.name !== 'search') return [stack[0], next];
+  const open = stack.findIndex((e) => e.route.name === 'search');
+  return open >= 0 ? stack.slice(0, open + 1) : [...stack, next];
+}
+
 export interface Router {
   push: (route: Route) => void;
   back: () => void;

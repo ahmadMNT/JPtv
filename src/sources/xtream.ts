@@ -42,6 +42,8 @@ const text = (value: unknown): string | undefined => {
   return result && result !== '0' ? result : undefined;
 };
 const year = (value: unknown) => text(value)?.match(/(19|20)\d\d/)?.[0];
+/** Providers send either a video's id or a link to it. */
+const youtubeId = (value: unknown) => text(value)?.match(/(?:^|[?&]v=|youtu\.be\/|\/embed\/)([\w-]{11})(?![\w-])/)?.[1];
 const firstImage = (value: unknown) => text(Array.isArray(value) ? value[0] : value);
 
 export async function signIn(account: XtreamAccount, getJson: GetJson): Promise<{ expires?: Date }> {
@@ -140,6 +142,11 @@ export async function loadDetails(account: XtreamAccount, item: Item, getJson: G
     duration: text(info.duration),
     backdrop: firstImage(info.backdrop_path),
     image: text(info.movie_image ?? info.cover),
+    trailer: youtubeId(info.youtube_trailer ?? info.trailer),
+    tmdb: text(info.tmdb_id ?? info.tmdb)?.match(/^\d+$/)?.[0],
+    cast: text(info.cast ?? info.actors),
+    director: text(info.director),
+    country: text(info.country),
     episodes: series ? toEpisodes(account, data.episodes) : undefined,
   };
 }

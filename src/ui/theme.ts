@@ -6,10 +6,10 @@
 export const APPEARANCES = ['dark', 'light'] as const;
 export type Appearance = (typeof APPEARANCES)[number];
 
-export const COLORS = ['gold', 'red', 'blue', 'green'] as const;
+export const COLORS = ['gold', 'red', 'blue', 'green', 'violet'] as const;
 export type ColorId = (typeof COLORS)[number];
 
-export type ThemeId = 'classic' | 'press' | 'cinema' | 'royal' | 'aurora';
+export type ThemeId = 'classic' | 'onyx' | 'cinema' | 'violet' | 'aurora';
 
 export interface Theme {
   id: ThemeId;
@@ -19,13 +19,21 @@ export interface Theme {
   homeRoom: number;
   /** The tabs are icons down the side instead of words across the top. */
   sideTabs?: boolean;
+  /** Its shapes start from another theme's in themes.css. */
+  from?: ThemeId;
+  /**
+   * How it arranges a series page and the player, when not the usual way:
+   * `sheet` has seasons in a column, and opens episodes and languages above the progress bar;
+   * `cards` stacks the buttons, and opens them as cards under the icons at the top.
+   */
+  look?: 'sheet' | 'cards';
 }
 
 export const THEMES: Theme[] = [
   { id: 'classic', color: 'gold', homeRoom: 490 },
-  { id: 'press', color: 'red', homeRoom: 490 },
+  { id: 'onyx', color: 'green', homeRoom: 470, sideTabs: true, from: 'aurora', look: 'sheet' },
   { id: 'cinema', color: 'red', homeRoom: 440 },
-  { id: 'royal', color: 'gold', homeRoom: 440 },
+  { id: 'violet', color: 'violet', homeRoom: 470, sideTabs: true, look: 'cards' },
   { id: 'aurora', color: 'green', homeRoom: 454, sideTabs: true },
 ];
 
@@ -37,6 +45,7 @@ export const SWATCHES: Record<ColorId, string> = {
   red: 'linear-gradient(135deg, #ff8d85, #a01525)',
   blue: 'linear-gradient(135deg, #9cc3ff, #1f4fae)',
   green: 'linear-gradient(135deg, #8debb8, #0f6a4a)',
+  violet: 'linear-gradient(135deg, #d0aaff, #5a1fc0)',
 };
 
 interface Look {
@@ -106,31 +115,15 @@ const CLASSIC: Record<ColorId, Record<Appearance, Look>> = {
     },
     light: { ...WHITE, g: ['#2db07f', '#148a5e', '#0b5e40'], glow: '20,138,94', ink: '#ffffff' },
   },
+  violet: {
+    dark: {
+      g: ['#dcc4ff', '#9a63ee', '#4f1f9c'], glow: '154,99,238',
+      bg: '13,6,24', surface: '26,13,48', raised: '62,34,108', tint: '224,204,255',
+      panel: '#1f1038', panelHi: '#321a5a', text: '#f6f0fd', textSoft: '#e0d2f4', muted: '#ae9bcc', ink: '#140628',
+    },
+    light: { ...WHITE, g: ['#9a5cf0', '#7430d4', '#531ca6'], glow: '116,48,212', ink: '#ffffff' },
+  },
 };
-
-/* ---------- Press: black, white and one color ---------- */
-
-const PRESS_ACCENT: Record<ColorId, Record<Appearance, [accent: string, onAccent: string]>> = {
-  gold: { dark: ['#f2b632', '#17130b'], light: ['#8a6200', '#ffffff'] },
-  red: { dark: ['#ff4a36', '#ffffff'], light: ['#d92614', '#ffffff'] },
-  blue: { dark: ['#5aa3ff', '#0b0b0c'], light: ['#1459c9', '#ffffff'] },
-  green: { dark: ['#3fd07c', '#0b0b0c'], light: ['#0c7a41', '#ffffff'] },
-};
-
-function press(color: ColorId, appearance: Appearance): Look {
-  const [accent, onAccent] = PRESS_ACCENT[color][appearance];
-  return appearance === 'light'
-    ? {
-        g: ['#0d0d0e', '#0d0d0e', '#0d0d0e'], glow: '13,13,14', ink: '#ffffff', accent, onAccent,
-        bg: '255,255,255', surface: '255,255,255', raised: '255,255,255', tint: '13,13,14',
-        panel: '#f1f1f2', panelHi: '#e4e4e6', text: '#0d0d0e', textSoft: '#2c2c30', muted: '#63636a',
-      }
-    : {
-        g: ['#ffffff', '#ffffff', '#ffffff'], glow: '255,255,255', ink: '#0d0d0e', accent, onAccent,
-        bg: '13,13,14', surface: '13,13,14', raised: '13,13,14', tint: '255,255,255',
-        panel: '#1c1c1e', panelHi: '#29292c', text: '#ffffff', textSoft: '#dcdcdf', muted: '#a0a0a6',
-      };
-}
 
 /* ---------- Cinema: near black with a colored light ---------- */
 
@@ -159,6 +152,11 @@ const CINEMA: Record<ColorId, {
     glow: '36,168,101', lightGlow: '13,122,65', surface: '13,25,19', raised: '42,55,48', panel: '#0d1913', panelHi: '#1d3127',
     corner: '10,70,42', corner2: '8,38,24', lightBg: '246,251,248', lightRaised: '227,238,231', lightCorner: '212,242,224',
   },
+  violet: {
+    g: ['#b98aff', '#9152f5', '#5a1fc0'], deep: '#6a22d0', fill: 'linear-gradient(180deg, #7f35e8, #5a1fc0)', onFill: '#ffffff',
+    glow: '145,82,245', lightGlow: '106,34,208', surface: '22,16,34', raised: '52,44,68', panel: '#161022', panelHi: '#2a2040',
+    corner: '52,20,100', corner2: '28,12,54', lightBg: '250,247,253', lightRaised: '235,228,243', lightCorner: '234,219,255',
+  },
 };
 
 function cinema(color: ColorId, appearance: Appearance): Look {
@@ -177,46 +175,6 @@ function cinema(color: ColorId, appearance: Appearance): Look {
       };
 }
 
-/* ---------- Royal: black and cream with a warm light in the corners ---------- */
-
-const ROYAL: Record<ColorId, {
-  g: [string, string, string]; deep: [string, string]; accent: string; fill: string; ink: string; glow: string;
-  corner: string; corner2: string; lightCorner: string;
-}> = {
-  gold: {
-    g: ['#f5dc8a', '#cfaa4f', '#93702a'], deep: ['#a67f22', '#80600f'], accent: '#e2bf66', ink: '#17130b',
-    fill: 'linear-gradient(160deg, #f0d483, #b88f38)', glow: '207,170,79', corner: '150,112,34', corner2: '120,90,30', lightCorner: '226,191,102',
-  },
-  red: {
-    g: ['#ffb9b0', '#dc4a40', '#8f2420'], deep: ['#b8332a', '#9c2720'], accent: '#ff8478', ink: '#1c0504',
-    fill: 'linear-gradient(160deg, #f27468, #c8443b)', glow: '220,74,64', corner: '140,42,38', corner2: '110,36,32', lightCorner: '238,170,160',
-  },
-  blue: {
-    g: ['#c3dbff', '#6a9deb', '#2a5596'], deep: ['#2a62bf', '#1f55b0'], accent: '#8fbaff', ink: '#081226',
-    fill: 'linear-gradient(160deg, #a9caff, #5a8fe0)', glow: '106,157,235', corner: '36,74,146', corner2: '30,60,118', lightCorner: '160,192,240',
-  },
-  green: {
-    g: ['#b5f0d0', '#55b987', '#1f6a46'], deep: ['#1f7d50', '#14683f'], accent: '#7fdcac', ink: '#06170e',
-    fill: 'linear-gradient(160deg, #98e6bd, #3f9f70)', glow: '85,185,135', corner: '26,104,68', corner2: '22,84,56', lightCorner: '150,215,180',
-  },
-};
-
-function royal(color: ColorId, appearance: Appearance): Look {
-  const c = ROYAL[color];
-  const { fill, glow } = c;
-  return appearance === 'light'
-    ? {
-        g: [c.g[1], c.deep[0], c.deep[1]], glow, ink: c.ink, accent: c.deep[1], onAccent: '#fffdf6', fill, onFill: c.ink, corner: c.lightCorner, corner2: '253,247,232',
-        bg: '253,247,232', surface: '255,253,246', raised: '240,229,201', tint: '62,46,10',
-        panel: '#fffdf6', panelHi: '#f1e6c9', text: '#17130b', textSoft: '#453a22', muted: '#746647',
-      }
-    : {
-        g: c.g, glow, ink: c.ink, accent: c.accent, fill, onFill: c.ink, corner: c.corner, corner2: c.corner2,
-        bg: '10,9,7', surface: '23,21,16', raised: '48,44,34', tint: '255,248,231',
-        panel: '#1a1813', panelHi: '#2b2820', text: '#fff8e7', textSoft: '#ded5c0', muted: '#aba189',
-      };
-}
-
 /* ---------- Aurora: warm black, white frames and a little color ---------- */
 
 const AURORA: Record<ColorId, { accent: string; deep: string; glow: string; corner: string; lightCorner: string }> = {
@@ -224,6 +182,7 @@ const AURORA: Record<ColorId, { accent: string; deep: string; glow: string; corn
   red: { accent: '#ff7d74', deep: '#b3261e', glow: '255,125,116', corner: '118,32,34', lightCorner: '255,205,200' },
   blue: { accent: '#78b2ff', deep: '#1459c9', glow: '120,178,255', corner: '28,64,126', lightCorner: '196,219,255' },
   green: { accent: '#62e59a', deep: '#14713f', glow: '98,229,154', corner: '35,104,60', lightCorner: '196,240,213' },
+  violet: { accent: '#b98cff', deep: '#6a22d0', glow: '185,140,255', corner: '72,34,126', lightCorner: '226,208,255' },
 };
 
 function aurora(color: ColorId, appearance: Appearance): Look {
@@ -241,9 +200,44 @@ function aurora(color: ColorId, appearance: Appearance): Look {
       };
 }
 
+/* ---------- Onyx: Aurora's colors on deeper black ---------- */
+
+const onyx = (color: ColorId, appearance: Appearance): Look => ({
+  ...aurora(color, appearance),
+  ...(appearance === 'dark' && { bg: '5,4,3', surface: '14,12,11', panel: '#191816' }),
+});
+
+/* ---------- Violet: black with violet-gray panels, and a glowing ring around what is selected ---------- */
+
+const VIOLET: Record<ColorId, {
+  accent: string; deep: string; glow: string; fill: [string, string]; onFill: string; soft: string; corner: string; lightCorner: string;
+}> = {
+  gold: { accent: '#f0c35a', deep: '#80600f', glow: '240,195,90', fill: ['#b98426', '#e0b04c'], onFill: '#1b1204', soft: '#f5e2b4', corner: '96,70,20', lightCorner: '250,232,190' },
+  red: { accent: '#ff6a72', deep: '#b3152a', glow: '255,106,114', fill: ['#c21425', '#e33646'], onFill: '#ffffff', soft: '#ffd0d2', corner: '100,22,30', lightCorner: '255,214,216' },
+  blue: { accent: '#6ea8ff', deep: '#1a58cf', glow: '110,168,255', fill: ['#1a58cf', '#3b7cf0'], onFill: '#ffffff', soft: '#cfe0ff', corner: '18,48,108', lightCorner: '208,224,255' },
+  green: { accent: '#5fe39a', deep: '#0b6b3c', glow: '95,227,154', fill: ['#0f7a45', '#1f9659'], onFill: '#ffffff', soft: '#c9f4da', corner: '24,88,52', lightCorner: '204,240,218' },
+  violet: { accent: '#a96bff', deep: '#6f1ad0', glow: '169,107,255', fill: ['#6f1ad0', '#8b35e6'], onFill: '#ffffff', soft: '#dac7f4', corner: '58,15,107', lightCorner: '226,210,255' },
+};
+
+function violet(color: ColorId, appearance: Appearance): Look {
+  const c = VIOLET[color];
+  const fill = `linear-gradient(90deg, ${c.fill[0]}, ${c.fill[1]})`;
+  return appearance === 'light'
+    ? {
+        g: [c.deep, c.deep, c.deep], glow: c.glow, ink: '#ffffff', accent: c.deep, fill, onFill: c.onFill, corner: c.lightCorner,
+        bg: '244,242,253', surface: '255,255,255', raised: '226,221,240', tint: '34,22,60',
+        panel: '#ffffff', panelHi: '#e4dff2', text: '#14101c', textSoft: '#3a3347', muted: '#625a72',
+      }
+    : {
+        g: [c.accent, c.accent, c.fill[0]], glow: c.glow, ink: '#0a0710', accent: c.accent, fill, onFill: c.onFill, corner: c.corner,
+        bg: '5,5,5', surface: '19,17,24', raised: '45,41,56', tint: '236,230,248',
+        panel: '#1e1b26', panelHi: '#2d2938', text: '#f8f8f9', textSoft: c.soft, muted: '#a39fae',
+      };
+}
+
 const LOOKS: Record<ThemeId, (color: ColorId, appearance: Appearance) => Look> = {
   classic: (color, appearance) => CLASSIC[color][appearance],
-  press, cinema, royal, aurora,
+  onyx, cinema, violet, aurora,
 };
 
 /** The stylesheet's color variables for a theme in one color, dark or light. */
@@ -275,6 +269,9 @@ export function themeVariables(theme: ThemeId, color: ColorId, appearance: Appea
 
 /** The theme and color as saved. Older versions had only colors, kept as the theme, and called three of them something else. */
 export function savedLook(saved: { theme?: unknown; color?: unknown }): { theme: ThemeId; color: ColorId } {
+  // Two themes were replaced. Their colors were part of them, so the new ones start in their own.
+  const replaced = ({ press: 'onyx', royal: 'violet' } as Record<string, ThemeId>)[String(saved.theme)];
+  if (replaced) return { theme: replaced, color: themeOf(replaced).color };
   const old: Record<string, ColorId> = { gold: 'gold', ruby: 'red', sapphire: 'blue', emerald: 'green' };
   const theme = themeOf(String(saved.theme));
   const color = COLORS.find((c) => c === saved.color) ?? old[String(saved.theme)] ?? theme.color;
@@ -285,7 +282,8 @@ export function applyTheme(theme: ThemeId, color: ColorId, appearance: Appearanc
   const root = document.documentElement;
   const variables = themeVariables(theme, color, appearance);
   Object.keys(variables).forEach((name) => root.style.setProperty(name, variables[name]));
-  root.setAttribute('data-theme', theme);
+  root.setAttribute('data-theme', themeOf(theme).from ?? theme);
+  root.setAttribute('data-variant', theme);
   document.getElementById('stage')?.classList.toggle('themed', theme !== 'classic');
   root.classList.toggle('light', appearance === 'light');
 }

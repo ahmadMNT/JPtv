@@ -7,6 +7,8 @@
  * Movies and series have a progress bar and these buttons: episodes, restart, previous, play/pause,
  * next, subtitles, audio. A series moves on to the next episode by itself.
  * Live TV has previous and next channel.
+ * Two themes arrange the controls of movies and series in their own way, see [Look] and PlayerLooks.kt.
+ * Where the opening of a title is known, a button offers to skip it.
  */
 package com.zoooz.mobile.player
 
@@ -68,9 +70,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoooz.mobile.SystemBack
 import com.zoooz.mobile.data.Episode
+import com.zoooz.mobile.data.Intro
 import com.zoooz.mobile.data.Item
 import com.zoooz.mobile.data.Kind
 import com.zoooz.mobile.data.addLatest
+import com.zoooz.mobile.data.findIntro
 import com.zoooz.mobile.data.isFavorite
 import com.zoooz.mobile.data.resumePosition
 import com.zoooz.mobile.data.saveProgress
@@ -85,17 +89,21 @@ import com.zoooz.mobile.ui.GoldButton
 import com.zoooz.mobile.ui.Icons
 import com.zoooz.mobile.ui.LocalLanguage
 import com.zoooz.mobile.ui.LocalPalette
+import com.zoooz.mobile.ui.LocalTheme
+import com.zoooz.mobile.ui.LocalTitleScale
+import com.zoooz.mobile.ui.Look
 import com.zoooz.mobile.ui.RoundButton
 import com.zoooz.mobile.ui.Screen
 import com.zoooz.mobile.ui.corners
 import com.zoooz.mobile.ui.t
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 private const val HIDE_AFTER = 4000L
 private const val GIVE_UP_AFTER = 20_000
 
-private enum class Choosing { AUDIO, SUBTITLES }
+internal enum class Choosing { AUDIO, SUBTITLES }
 
 private data class Skipped(val forward: Boolean, val seconds: Int)
 
@@ -181,6 +189,7 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
 
     var controls by remember { mutableStateOf(true) }
     var choosing by remember { mutableStateOf<Choosing?>(null) }
+    val look = LocalTheme.current.look.takeIf { item.kind != Kind.LIVE }
     var browsing by remember { mutableStateOf(false) }
     var playAfterBrowsing by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(0) }
@@ -209,6 +218,20 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
         }
     }
 
+    // Where this title's opening is, once found. It is forgotten when the next one starts, or when it was skipped.
+    var intro by remember(item.id, episode?.id) { mutableStateOf<Intro?>(null) }
+    LaunchedEffect(item.id, episode?.id, state.duration > 0) {
+        if (item.kind == Kind.LIVE || state.duration <= 0 || !app.data.skipIntro) return@LaunchedEffect
+        val tmdb = try {
+            app.library().details(item).tmdb
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (tmdb != null) intro = findIntro(tmdb, episode, state.duration)
+    }
+
     fun closeBrowsing() {
         browsing = false
         if (playAfterBrowsing) player.play()
@@ -230,7 +253,7 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
     val gestures = rememberUpdatedState(
         PlayerGestures(
             onTap = {
-                if (choosing != null) choosing = null else controls = !controls
+                if (browsing) closeBrowsing() else if (choosing != null) choosing = null else controls = !controls
             },
             onDoubleTap = { right -> skip(right) },
             onHold = { held ->
@@ -267,7 +290,76 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
             shownLevel?.let { level -> BrightnessLevel(level) }
             skipped?.let { SkipFlash(it) }
 
-            if (controls && !browsing && !failed) {
+            fun openEpisodes() {
+                playAfterBrowsing = player.state.playing
+                player.pause()
+                browsing = true
+                choosing = null
+            }
+            fun restart() {
+                player.seekTo(0.0)
+                player.play()
+                touched++
+            }
+            fun togglePlay() {
+                if (player.state.playing) player.pause() else player.play()
+                player.refresh()
+                touched++
+            }
+            fun choose(which: Choosing) {
+                if (browsing) closeBrowsing()
+                choosing = if (choosing == which) null else which
+            }
+            fun select(which: Choosing, id: String?) {
+                if (which == Choosing.AUDIO) id?.let(player::selectAudio) else player.selectSubtitle(id)
+                player.refresh()
+                choosing = null
+            }
+            fun chooseEpisode(chosen: Episode) {
+                browsing = false
+                if (chosen.id == episode?.id) player.play() else playEpisode(chosen)
+            }
+            val seekBar: @Composable (Modifier) -> Unit = { modifier ->
+                SeekBar(
+                    position = scrub ?: state.position,
+                    duration = state.duration,
+                    onScrub = { scrub = it },
+                    onSeek = {
+                        player.seekTo(it)
+                        player.refresh()
+                        scrub = null
+                        touched++
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            if (controls && !failed && look != null) {
+                val controlsState = PlayerControls(
+                    item = item,
+                    episode = episode,
+                    episodes = episodes,
+                    state = state,
+                    position = scrub ?: state.position,
+                    choosing = choosing,
+                    browsing = browsing,
+                    saved = app.saved,
+                    onBack = { app.pop() },
+                    onEpisodes = { if (browsing) closeBrowsing() else openEpisodes() },
+                    onRestart = ::restart,
+                    onPrevious = previousEpisode?.let { { playEpisode(it) } },
+                    onTogglePlay = ::togglePlay,
+                    onNext = nextEpisode?.let { { playEpisode(it) } },
+                    onChoose = ::choose,
+                    onSelect = ::select,
+                    onEpisode = ::chooseEpisode,
+                    onPictureInPicture = if (player.canPictureInPicture) ({ player.enterPictureInPicture() }) else null,
+                    seekBar = seekBar,
+                )
+                if (look == Look.SHEET) SheetControls(controlsState) else CardControls(controlsState)
+            }
+
+            if (controls && !browsing && !failed && look == null) {
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
@@ -307,18 +399,7 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
                     if (state.duration > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(formatTime(scrub ?: state.position), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            SeekBar(
-                                position = scrub ?: state.position,
-                                duration = state.duration,
-                                onScrub = { scrub = it },
-                                onSeek = {
-                                    player.seekTo(it)
-                                    player.refresh()
-                                    scrub = null
-                                    touched++
-                                },
-                                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-                            )
+                            seekBar(Modifier.weight(1f).padding(horizontal = 16.dp))
                             Text(formatTime(state.duration), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                     } else if (item.kind == Kind.LIVE) {
@@ -331,17 +412,8 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
                     ) {
                         val live = item.kind == Kind.LIVE
                         if (!live) {
-                            RoundButton(Icons.episodes, t(Word.EPISODES), {
-                                playAfterBrowsing = player.state.playing
-                                player.pause()
-                                browsing = true
-                                choosing = null
-                            }, enabled = episodes.isNotEmpty())
-                            RoundButton(Icons.restart, t(Word.RESTART), {
-                                player.seekTo(0.0)
-                                player.play()
-                                touched++
-                            })
+                            RoundButton(Icons.episodes, t(Word.EPISODES), ::openEpisodes, enabled = episodes.isNotEmpty())
+                            RoundButton(Icons.restart, t(Word.RESTART), ::restart)
                         }
                         RoundButton(Icons.previous, t(Word.PREVIOUS), {
                             if (live) previousChannel?.let(::playChannel) else previousEpisode?.let(::playEpisode)
@@ -350,11 +422,7 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
                         RoundButton(
                             if (state.playing) Icons.pause else Icons.play,
                             t(if (state.playing) Word.PAUSE else Word.PLAY),
-                            {
-                                if (player.state.playing) player.pause() else player.play()
-                                player.refresh()
-                                touched++
-                            },
+                            ::togglePlay,
                             size = 58.dp,
                             highlighted = true,
                         )
@@ -362,43 +430,38 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
                             if (live) nextChannel?.let(::playChannel) else nextEpisode?.let(::playEpisode)
                             touched++
                         }, enabled = if (live) nextChannel != null else nextEpisode != null)
-                        RoundButton(Icons.subtitles, t(Word.SUBTITLES), {
-                            choosing = if (choosing == Choosing.SUBTITLES) null else Choosing.SUBTITLES
-                        }, enabled = state.subtitles.isNotEmpty())
-                        RoundButton(Icons.audio, t(Word.AUDIO), {
-                            choosing = if (choosing == Choosing.AUDIO) null else Choosing.AUDIO
-                        }, enabled = state.audio.size > 1)
+                        RoundButton(Icons.subtitles, t(Word.SUBTITLES), { choose(Choosing.SUBTITLES) }, enabled = state.subtitles.isNotEmpty())
+                        RoundButton(Icons.audio, t(Word.AUDIO), { choose(Choosing.AUDIO) }, enabled = state.audio.size > 1)
                     }
                 }
             }
 
-            choosing?.let { menu ->
+            choosing?.takeIf { look == null }?.let { menu ->
                 TrackList(
                     title = t(if (menu == Choosing.AUDIO) Word.AUDIO else Word.SUBTITLES),
                     tracks = if (menu == Choosing.AUDIO) state.audio else state.subtitles,
                     offChoice = menu == Choosing.SUBTITLES,
                     modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = 80.dp),
-                ) { id ->
-                    if (menu == Choosing.AUDIO) id?.let(player::selectAudio) else player.selectSubtitle(id)
+                ) { id -> select(menu, id) }
+            }
+
+            // Skip the opening, or move on near the end. In the themes with their own player, a menu takes that place.
+            val offerAt = Modifier.align(Alignment.BottomEnd).safeDrawingPadding()
+                .padding(end = 24.dp, bottom = if (!controls) 24.dp else if (look == Look.CARDS) 76.dp else 130.dp)
+            val covered = browsing || failed || (look != null && choosing != null)
+            val opening = intro
+            if (opening != null && !covered && state.position >= opening.start && state.position < opening.end - 1) {
+                GoldButton(t(Word.SKIP_INTRO), {
+                    player.seekTo(opening.end)
                     player.refresh()
-                    choosing = null
-                }
+                    intro = null
+                }, offerAt, icon = Icons.next)
+            } else if (nextEpisode != null && !covered && nearEnd(state.position, state.duration)) {
+                GoldButton(t(Word.NEXT_EPISODE), { playEpisode(nextEpisode) }, offerAt, icon = Icons.next)
             }
 
-            if (nextEpisode != null && !browsing && !failed && nearEnd(state.position, state.duration)) {
-                GoldButton(
-                    t(Word.NEXT_EPISODE),
-                    { playEpisode(nextEpisode) },
-                    Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = if (controls) 130.dp else 24.dp),
-                    icon = Icons.next,
-                )
-            }
-
-            if (browsing) {
-                EpisodePanel(app, episodes, episode, onClose = ::closeBrowsing) {
-                    browsing = false
-                    if (it.id == episode?.id) player.play() else playEpisode(it)
-                }
+            if (browsing && look == null) {
+                EpisodePanel(app, episodes, episode, onClose = ::closeBrowsing, onChoose = ::chooseEpisode)
             }
 
             if (failed) {
@@ -423,6 +486,7 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
 @Composable
 private fun SeekBar(position: Double, duration: Double, onScrub: (Double) -> Unit, onSeek: (Double) -> Unit, modifier: Modifier) {
     val colors = LocalPalette.current
+    val look = LocalTheme.current.look
     val length by rememberUpdatedState(duration)
     val scrub by rememberUpdatedState(onScrub)
     val seek by rememberUpdatedState(onSeek)
@@ -445,9 +509,9 @@ private fun SeekBar(position: Double, duration: Double, onScrub: (Double) -> Uni
     ) {
         val y = size.height / 2
         val x = size.width * (position / duration).toFloat().coerceIn(0f, 1f)
-        drawLine(Color.White.copy(alpha = .25f), Offset(0f, y), Offset(size.width, y), 5.dp.toPx(), StrokeCap.Round)
+        drawLine(if (look == Look.SHEET) Color.White.copy(alpha = .85f) else Color.White.copy(alpha = .25f), Offset(0f, y), Offset(size.width, y), 5.dp.toPx(), StrokeCap.Round)
         drawLine(colors.main, Offset(0f, y), Offset(x, y), 5.dp.toPx(), StrokeCap.Round)
-        drawCircle(colors.light, 8.dp.toPx(), Offset(x, y))
+        drawCircle(if (look == Look.CARDS) Color.White else colors.light, 8.dp.toPx(), Offset(x, y))
     }
 }
 
@@ -530,7 +594,7 @@ private fun BoxScope.EpisodePanel(app: AppState, episodes: List<Episode>, curren
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(episodes.map { it.season }.distinct()) { n -> Chip(t(Word.SEASON, "n" to n), n == season, { season = n }) }
+            items(episodes.map { it.season }.distinct()) { n -> Chip(t(Word.SEASON, "n" to n), n == season, { season = n }, scale = LocalTitleScale.current) }
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
             items(episodes.filter { it.season == season }, key = { it.id }) { episode ->

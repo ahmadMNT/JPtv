@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,6 +69,8 @@ fun RoundButton(
     enabled: Boolean = true,
     highlighted: Boolean = false,
     tint: Color? = null,
+    /** Only the picture, with nothing behind it until it is [highlighted]. */
+    plain: Boolean = false,
 ) {
     val colors = LocalPalette.current
     Box(
@@ -75,8 +78,13 @@ fun RoundButton(
             .size(size)
             .alpha(if (enabled) 1f else .35f)
             .clip(LocalTheme.current.round)
-            .then(if (highlighted) Modifier.background(colors.highlight) else Modifier.background(colors.panel.copy(alpha = .78f)))
-            .border(1.dp, colors.line, LocalTheme.current.round)
+            .then(
+                when {
+                    highlighted -> Modifier.background(colors.highlight)
+                    plain -> Modifier
+                    else -> Modifier.background(colors.panel.copy(alpha = .78f)).border(1.dp, colors.line, LocalTheme.current.round)
+                },
+            )
             .clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -89,6 +97,38 @@ fun RoundButton(
 fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
     RoundButton(Icons.back, t(Word.BACK), onClick, modifier.graphicsLayer { scaleX = if (mirrored) -1f else 1f })
+}
+
+/** A second button beside or below the main one. With [split] its picture is at the far end, for buttons on top of each other. */
+@Composable
+fun QuietButton(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, split: Boolean = false, main: Boolean = false, enabled: Boolean = true) {
+    val colors = LocalPalette.current
+    val color = if (main) colors.ink else colors.text
+    val shape = LocalTheme.current.button
+    Row(
+        modifier
+            .height(48.dp)
+            .alpha(if (enabled) 1f else .5f)
+            .clip(shape)
+            .then(if (main) Modifier.background(colors.highlight) else Modifier.background(colors.panel.copy(alpha = .85f)).border(1.dp, colors.line, shape))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = if (split) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!split) Icon(icon, null, Modifier.size(18.dp), tint = color)
+        Text(text, Modifier.weight(1f, fill = false), color = color, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (split) Icon(icon, null, Modifier.size(20.dp), tint = color)
+    }
+}
+
+/** A white ring with a play sign, on the picture of something that plays at once. */
+@Composable
+fun BoxScope.PlayMark() {
+    Box(
+        Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = .38f)).border(2.dp, Color.White, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.play, null, Modifier.size(15.dp), tint = Color.White) }
 }
 
 @Composable
@@ -115,24 +155,29 @@ fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit, icon: ImageVector? = null, onLongClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+fun Chip(
+    text: String, selected: Boolean, onClick: () -> Unit, icon: ImageVector? = null, onLongClick: (() -> Unit)? = null, modifier: Modifier = Modifier,
+    /** How much bigger than usual, for chips that follow the title size. */
+    scale: Float = 1f,
+    maxLines: Int = 1,
+) {
     val colors = LocalPalette.current
     val shape = LocalTheme.current.chip
     val color = if (selected) colors.onChosen else colors.text
     Row(
         modifier
-            .height(38.dp)
+            .heightIn(min = 38.dp * scale)
             .clip(shape)
             .then(if (selected) Modifier.background(colors.chosen) else Modifier.background(colors.soft).border(1.dp, colors.line, shape))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 15.dp),
+            .padding(horizontal = 15.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(15.dp), tint = color)
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, color = color, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+        Text(text, color = color, fontSize = 14.sp * scale, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -171,7 +216,7 @@ fun BoxScope.WatchedBar(saved: SourceData, id: String) {
 /** A title card: picture, name, a heart when it's a favorite. The [modifier] gives its width; its shape comes from Settings. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Card(item: Item, saved: SourceData, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier, onRemove: (() -> Unit)? = null, isNew: Boolean = false) {
+fun Card(item: Item, saved: SourceData, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier, onRemove: (() -> Unit)? = null, isNew: Boolean = false, watchedId: String = item.id, playMark: Boolean = false) {
     val tall = LocalCardShape.current == CardShape.TALL
     val under = LocalTitlePlace.current == TitlePlace.UNDER
     Column(modifier.clip(corners(14.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
@@ -189,7 +234,8 @@ fun Card(item: Item, saved: SourceData, onClick: () -> Unit, onLongClick: () -> 
             if (saved.isFavorite(item)) {
                 Icon(Icons.heartFull, null, Modifier.align(Alignment.TopEnd).padding(7.dp).size(17.dp), tint = LocalPalette.current.light)
             }
-            WatchedBar(saved, item.id)
+            if (playMark) PlayMark()
+            WatchedBar(saved, watchedId)
             if (isNew) {
                 // A red band across the top-left corner.
                 Box(

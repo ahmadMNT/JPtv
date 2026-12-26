@@ -134,8 +134,10 @@ function Preview({ item, group, now, starred, playing, onOpen, removable }: {
   );
 }
 
-export function ChannelList({ items, itemSize, titleSize, saved, active, categoryName, focusRequest, onOpen, onRemove }: {
+export function ChannelList({ items, narrow, itemSize, titleSize, saved, active, categoryName, focusRequest, onOpen, onRemove }: {
   items: Item[];
+  /** The categories are next to it. */
+  narrow: boolean;
   itemSize: TextSize;
   titleSize: TextSize;
   saved: SourceData;
@@ -163,7 +165,7 @@ export function ChannelList({ items, itemSize, titleSize, saved, active, categor
         zone="titles"
         items={items}
         keyOf={(i) => i.id}
-        {...channelRows(itemSize, titleSize)}
+        {...channelRows(itemSize, titleSize, narrow)}
         height={824}
         focusRequest={focusRequest}
         render={(item, index) => (

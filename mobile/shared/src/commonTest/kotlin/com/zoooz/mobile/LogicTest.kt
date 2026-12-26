@@ -7,6 +7,7 @@ import com.zoooz.mobile.data.Appearance
 import com.zoooz.mobile.data.Category
 import com.zoooz.mobile.data.Episode
 import com.zoooz.mobile.data.FAVORITES
+import com.zoooz.mobile.data.Intro
 import com.zoooz.mobile.data.Item
 import com.zoooz.mobile.data.Kind
 import com.zoooz.mobile.data.LATEST
@@ -19,7 +20,9 @@ import com.zoooz.mobile.data.addSource
 import com.zoooz.mobile.data.buildM3uLibrary
 import com.zoooz.mobile.data.categoryList
 import com.zoooz.mobile.data.inOrder
+import com.zoooz.mobile.data.introUrl
 import com.zoooz.mobile.data.latestOf
+import com.zoooz.mobile.data.loadDetails
 import com.zoooz.mobile.data.loadGuide
 import com.zoooz.mobile.data.onAir
 import com.zoooz.mobile.data.normalizeServer
@@ -27,6 +30,7 @@ import com.zoooz.mobile.data.parseAddress
 import com.zoooz.mobile.data.parsePairLink
 import com.zoooz.mobile.data.parseM3u
 import com.zoooz.mobile.data.parseLogin
+import com.zoooz.mobile.data.readIntro
 import com.zoooz.mobile.data.removeSource
 import com.zoooz.mobile.data.replaceSource
 import com.zoooz.mobile.data.resumePosition
@@ -36,6 +40,7 @@ import com.zoooz.mobile.data.seriesResume
 import com.zoooz.mobile.data.toEpisodes
 import com.zoooz.mobile.data.toItem
 import com.zoooz.mobile.data.togglePin
+import com.zoooz.mobile.data.webAddress
 import com.zoooz.mobile.player.formatTime
 import com.zoooz.mobile.player.nearEnd
 import com.zoooz.mobile.player.seekTarget
@@ -256,6 +261,45 @@ class LogicTest {
         assertEquals(Theme.CLASSIC to ThemeColor.GOLD, saved("{}"))
         assertEquals(Theme.AURORA to ThemeColor.GREEN, saved("""{"theme":"aurora"}"""))
         assertEquals(Theme.CINEMA to ThemeColor.BLUE, saved("""{"theme":"cinema","color":"blue"}"""))
+        // Two themes were replaced by others.
+        assertEquals(Theme.ONYX to ThemeColor.GREEN, saved("""{"theme":"press","color":"red"}"""))
+        assertEquals(Theme.VIOLET to ThemeColor.VIOLET, saved("""{"theme":"royal","color":"gold"}"""))
+    }
+
+    @Test
+    fun aTabTakesOnlyWebsites() {
+        assertEquals("https://example.com", webAddress(" example.com ")?.trimEnd('/'))
+        assertEquals("http://example.com/films?a=1", webAddress("http://example.com/films?a=1"))
+        assertEquals("http://192.168.1.5:8096/web", webAddress("192.168.1.5:8096/web"))
+        for (typed in listOf("", "films", "my films.com", "javascript:alert(1)", "file:///etc/passwd", "data:text/html,x")) {
+            assertNull(webAddress(typed), typed)
+        }
+    }
+
+    @Test
+    fun trailersAndTmdbNumbersAreReadHoweverTheyAreSent() = runBlocking {
+        suspend fun details(info: String) = loadDetails(account, movie("1")) { Json.parseToJsonElement("""{"info":$info}""") }
+        val id = "aqz-KE-bpKQ"
+        for (sent in listOf(id, "https://www.youtube.com/watch?v=$id&t=3", "https://youtu.be/$id", "https://www.youtube.com/embed/$id")) {
+            assertEquals(id, details("""{"youtube_trailer":"$sent"}""").trailer)
+        }
+        assertNull(details("""{"youtube_trailer":""}""").trailer)
+        assertNull(details("""{"youtube_trailer":"https://vimeo.com/12345678901"}""").trailer)
+        assertEquals("27205", details("""{"tmdb_id":27205}""").tmdb)
+        assertEquals("1396", details("""{"tmdb":"1396"}""").tmdb)
+        assertNull(details("""{"tmdb_id":""}""").tmdb)
+    }
+
+    @Test
+    fun anIntroIsUsedOnlyWhenItMakesSense() {
+        fun read(json: String) = readIntro(Json.parseToJsonElement(json), 2880.0)
+        assertEquals(Intro(314.499, 331.126), read("""{"intro":[{"start_ms":314499,"end_ms":331126}]}"""))
+        assertEquals(Intro(0.0, 38.0), read("""{"intro":[{"start_ms":null,"end_ms":38000}]}"""))
+        for (json in listOf("{}", "[]", """{"intro":[]}""", """{"intro":[{"start_ms":null,"end_ms":null}]}""", """{"intro":[{"start_ms":0,"end_ms":9000000}]}""")) {
+            assertNull(read(json), json)
+        }
+        assertTrue(introUrl("1396", Episode("e", "E", 1, 2, "u"), 2880.0).endsWith("tmdb_id=1396&season=1&episode=2&duration_ms=2880000"))
+        assertTrue(introUrl("27205", null, 8880.0).endsWith("tmdb_id=27205&duration_ms=8880000"))
     }
 
     @Test

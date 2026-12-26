@@ -123,6 +123,9 @@ describe('appearance', () => {
     expect(savedLook({ theme: 'emerald' })).toEqual({ theme: 'classic', color: 'green' });
     expect(savedLook({})).toEqual({ theme: 'classic', color: 'gold' });
     expect(savedLook({ theme: 'cinema', color: 'green' })).toEqual({ theme: 'cinema', color: 'green' });
+    // Two themes were replaced by others.
+    expect(savedLook({ theme: 'press', color: 'red' })).toEqual({ theme: 'onyx', color: 'green' });
+    expect(savedLook({ theme: 'royal', color: 'gold' })).toEqual({ theme: 'violet', color: 'violet' });
   });
 });
 

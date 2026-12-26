@@ -5,15 +5,19 @@
  * episodes, restart, previous, play/pause, next, subtitles, audio. A series moves on to the next episode
  * by itself, and offers a button to do so just before the end.
  *
+ * Some themes arrange the controls of movies and series in their own way (`look` in ui/theme.ts).
+ * Where the opening of a title is known, a button offers to skip it.
+ *
  * Live TV: controls hidden, ◀ ▶ skip and ▲ ▼ change channel.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { t, episodeTag, episodeTitle } from '../i18n';
+import { isRtl, t, episodeTag, episodeTitle } from '../i18n';
 import { focusDefault, focusElement } from '../nav/focus';
 import { useKeys } from '../nav/keys';
 import { attemptsFor } from '../player/attempts';
 import { playableRange, startStream } from '../player/engine';
+import { findIntro, type Intro } from '../player/intro';
 import { cueCss, placeCues } from '../player/subtitleStyle';
 import { formatStep, formatTime, seekTarget } from '../player/time';
 import { useNowPlaying } from '../remote/nowPlaying';
@@ -22,12 +26,13 @@ import { SKIP_CHOICES, isFavorite, resumePosition } from '../store/data';
 import { addLatest, getData, saveProgress, setData, setLastEpisode, sourceData, useData } from '../store/store';
 import type { Episode, Item } from '../types';
 import { favorite } from '../ui/Cards';
+import { activeLibrary, keepInView } from '../ui/common';
 import { EpisodePanel } from '../ui/EpisodePanel';
 import { Focusable } from '../ui/Focusable';
 import {
-  AudioIcon, BackwardIcon, EpisodesIcon, ForwardIcon, HeartIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, RestartIcon, SubtitlesIcon,
+  AudioIcon, BackIcon, BackwardIcon, CheckIcon, EpisodesIcon, ForwardIcon, HeartIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, RestartIcon, SubtitlesIcon,
 } from '../ui/icons';
-import { themeVariables } from '../ui/theme';
+import { themeOf, themeVariables } from '../ui/theme';
 import { toast } from '../ui/toast';
 
 interface Props {
@@ -68,6 +73,8 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
   const resumeAfterBrowsing = useRef(false);
   /** The viewer pressed Back on the "Next episode" button. */
   const [declined, setDeclined] = useState(false);
+  /** Where this title's opening is, once found; kept with the title it belongs to. */
+  const [intro, setIntro] = useState<Intro & { id: string }>();
   const [, setTick] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -83,6 +90,7 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
   const [hint, setHint] = useState(true);
 
   const live = item.kind === 'live';
+  const look = live ? undefined : themeOf(data.theme).look;
   const url = episode?.url ?? item.url;
   const progressId = episode?.id ?? item.id;
   const attempts = useMemo(() => (url ? attemptsFor(url, live ? item.altUrl : undefined) : []), [url]);
@@ -138,7 +146,29 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
   const duration = v && isFinite(v.duration) ? v.duration : 0;
   const nearEnd =
     !!nextEpisode && duration > 0 && status !== 'error' && duration - position <= Math.min(NEXT_OFFER_SECONDS, duration * 0.1);
-  const offerNext = nearEnd && !declined && !browsing;
+  // The sheets and cards take the place where these buttons are.
+  const covered = browsing || (!!look && !!menu);
+  const offerNext = nearEnd && !declined && !covered;
+  const offerIntro =
+    !!intro && intro.id === progressId && !covered && status !== 'error' && position >= intro.start && position < intro.end - 1;
+
+  const known = duration > 0;
+  useEffect(() => {
+    if (live || !known || !data.skipIntro) return;
+    let stopped = false;
+    activeLibrary().details(item)
+      .then(({ tmdb }) => tmdb ? findIntro({ tmdb, season: episode?.season, episode: episode?.number, duration }) : undefined)
+      .then((found) => !stopped && found && setIntro({ ...found, id: progressId }), () => {});
+    return () => {
+      stopped = true;
+    };
+  }, [progressId, known]);
+
+  const skipIntro = () => {
+    video.current!.currentTime = intro!.end;
+    setIntro(undefined);
+    touch();
+  };
 
   // Hide the controls after a few quiet seconds, but not while paused.
   useEffect(() => {
@@ -357,10 +387,16 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
       if ((key === 'left' || key === 'right') && (picked.current !== null || document.activeElement?.classList.contains('seekbar'))) {
         return pickMoment(key === 'right' ? 1 : -1), true;
       }
+      // The progress bar is in line with the buttons there, and left and right belong to the bar.
+      if (look === 'cards' && key === 'down' && document.activeElement?.classList.contains('seekbar')) {
+        return focusDefault(root.current?.querySelector('[data-zone="controls"]') ?? null), true;
+      }
       if ((key === 'up' || key === 'down') && !menu && live) return zap(key === 'up' ? 1 : -1), true;
       return false;
     }
 
+    if (offerIntro && key === 'ok') return skipIntro(), true;
+    if (offerIntro && key === 'back') return setIntro(undefined), true;
     if (offerNext && key === 'ok') return playEpisode(nextEpisode!, true), true;
     if (offerNext && key === 'back') return setDeclined(true), true;
     if (key === 'left' || key === 'right') {
@@ -400,14 +436,14 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
 
   const choice = (key: string, label: string, chosen: boolean, apply: () => void) => (
     <Focusable key={key} class={chosen ? 'chip chosen' : 'chip'} current={chosen} autoFocus={chosen} onClick={() => pick(apply)}>
-      {label}
+      {look === 'cards' ? <><span>{label}</span>{chosen && <CheckIcon />}</> : label}
     </Focusable>
   );
 
   /** A round button with only a picture on it. Greyed out and skipped over when it can't be used. */
   const iconButton = (key: string, icon: ComponentChildren, onClick: (() => void) | null, extra: { menu?: Menu | 'episodes'; primary?: boolean } = {}) =>
     onClick ? (
-      <Focusable key={key} class={extra.primary ? 'icon-button primary' : 'icon-button'} menu={extra.menu}
+      <Focusable key={key} class={`icon-button${extra.primary ? ' primary' : ''}${extra.menu && (extra.menu === menu || (extra.menu === 'episodes' && browsing)) ? ' open' : ''}`} menu={extra.menu}
         autoFocus={extra.primary && !menu} onClick={onClick}>
         {icon}
       </Focusable>
@@ -415,26 +451,120 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
       <div key={key} class="icon-button disabled">{icon}</div>
     );
 
+  const bar = (
+    <div class="bar">
+      <i style={{ width: percent(share) }} />
+      {picked.current !== null && duration > 0 && (
+        <>
+          {/* Where the video still is, and where OK would take it. */}
+          <b style={{ left: percent(position / duration) }} />
+          <em style={{ left: percent(share) }}>{formatTime(shown)} · OK</em>
+        </>
+      )}
+    </div>
+  );
   const timeline = (
     <>
       <span>{live ? (behind > 12 ? t('behind', { time: formatTime(behind) }) : `● ${t('liveTag')}`) : formatTime(shown)}</span>
-      <div class="bar">
-        <i style={{ width: percent(share) }} />
-        {picked.current !== null && duration > 0 && (
-          <>
-            {/* Where the video still is, and where OK would take it. */}
-            <b style={{ left: percent(position / duration) }} />
-            <em style={{ left: percent(share) }}>{formatTime(shown)} · OK</em>
-          </>
+      {bar}
+      <span>{live ? t('liveTag') : formatTime(duration)}</span>
+    </>
+  );
+
+  /** The progress bar, which can be selected while the controls are open. */
+  const seekbar = (content: ComponentChildren) =>
+    mode === 'controls' ? (
+      <div class="seek" dir="ltr" onBlurCapture={forgetPicked}>
+        <Focusable class="timeline seekbar" onClick={seekTo}>{content}</Focusable>
+      </div>
+    ) : <div class="timeline seek" dir="ltr">{content}</div>;
+
+  const buttons = {
+    episodes: iconButton('episodes', <EpisodesIcon />, episode && episodes ? openEpisodes : null, { menu: 'episodes' }),
+    restart: iconButton('restart', <RestartIcon />, restart),
+    previous: iconButton('previous', <PreviousIcon />, previousEpisode ? () => playEpisode(previousEpisode, false) : null),
+    play: iconButton('play', paused ? <PlayIcon /> : <PauseIcon />, togglePlay, { primary: true }),
+    next: iconButton('next', <NextIcon />, nextEpisode ? () => playEpisode(nextEpisode, nearEnd) : null),
+    subtitles: iconButton('subtitles', <SubtitlesIcon />, hasSubtitles ? () => toggleMenu('subtitles') : null, { menu: 'subtitles' }),
+    audio: iconButton('audio', <AudioIcon />, hasAudio ? () => toggleMenu('audio') : null, { menu: 'audio' }),
+  };
+
+  /** Every language to choose from, for the subtitles or for the sound. */
+  const languages = (which: Menu) => !tracks ? null
+    : which === 'audio' ? tracks.audio.map((a) => choice(`a${a.id}`, a.name, a.active, () => tracks.setAudio(a.id)))
+    : [
+        choice('off', t('off'), subtitlesOff, () => tracks.setSubtitle(null)),
+        ...tracks.subtitles.map((s) => choice(`s${s.id}`, s.name, s.active, () => tracks.setSubtitle(s.id))),
+      ];
+  const offered = (['subtitles', 'audio'] as const).filter((which) => (which === 'audio' ? hasAudio : hasSubtitles));
+
+  /** Name on the far side, one strip for languages or episodes above the bar, everything else on one line below it. */
+  const sheetControls = () => (
+    <>
+      <div class="osd-top">
+        <h2>{item.name}</h2>
+        {episode && (
+          <small>
+            {isRtl() ? episodeTag(episode.season, episode.number) : `S${episode.season} : E${episode.number}`} “{episodeTitle(episode.title)}”
+          </small>
         )}
       </div>
-      <span>{live ? t('liveTag') : formatTime(duration)}</span>
+      <div class="osd-bottom">
+        {menu && (
+          <div class="track-sheet">
+            <div class="switch" data-zone="switch">
+              {offered.map((which) => (
+                <Focusable key={which} class={which === menu ? 'chip chosen' : 'chip'} current={which === menu} onClick={() => setMenu(which)}>
+                  {t(which)}
+                </Focusable>
+              ))}
+            </div>
+            <div class="picker" data-zone="picker">{languages(menu)}</div>
+          </div>
+        )}
+        {seekbar(bar)}
+        <div class="osd-line" data-zone="controls" dir="ltr">
+          <div class="osd-times">{formatTime(shown)} / {formatTime(duration)}</div>
+          {mode === 'controls' && <div class="controls icons-only">{buttons.restart}{buttons.previous}{buttons.play}{buttons.next}</div>}
+          <div class="controls icons-only aside">{mode === 'controls' && <>{buttons.audio}{buttons.subtitles}{buttons.episodes}</>}</div>
+        </div>
+      </div>
+    </>
+  );
+
+  /** A solid bar at the top for the name and the menus, one at the bottom for playing. Menus are cards under their icons. */
+  const cardControls = () => (
+    <>
+      <div class="osd-top" data-zone="tracks">
+        {mode === 'controls' && iconButton('back', <BackIcon />, router.back)}
+        <div class="osd-name">
+          <small>{t('watching')}</small>
+          <h2>{item.name}{episode && ` · ${t('episodeLine', { season: episode.season, episode: episode.number })}`}</h2>
+        </div>
+        {mode === 'controls' && <>{buttons.episodes}{buttons.subtitles}{buttons.audio}</>}
+      </div>
+      {menu && (
+        <div class="track-card">
+          {offered.map((which) => (
+            <div key={which} data-zone={which === menu ? 'picker' : 'picker-other'} data-column onFocusCapture={keepInView}>
+              <h3>{t(which)}</h3>
+              {languages(which)}
+            </div>
+          ))}
+        </div>
+      )}
+      <div class="osd-bottom" dir="ltr">
+        {mode === 'controls' && (
+          <div class="controls icons-only" data-zone="controls">{buttons.restart}{buttons.previous}{buttons.play}{buttons.next}</div>
+        )}
+        {seekbar(timeline)}
+      </div>
     </>
   );
 
   return (
     // Always dark, whatever the rest of the app is: nothing bright should surround the video.
-    <div class={`player times-${data.timeSize}`} style={themeVariables(data.theme, data.color, 'dark')} ref={root} onClick={() => mode !== 'controls' && status !== 'error' && openControls()}>
+    <div class={`player times-${data.timeSize}${look ? ` ${look}` : ''}`} style={themeVariables(data.theme, data.color, 'dark')} ref={root} onClick={() => mode !== 'controls' && status !== 'error' && openControls()}>
       <style>{cueCss(data.subtitleStyle)}</style>
       <video
         ref={video}
@@ -481,7 +611,8 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
 
       {mode !== 'hidden' && status !== 'error' && (
         /* Out of sight behind the episode menu, which has no background of its own to cover it. */
-        <div class={browsing ? 'osd covered' : 'osd'} onClick={(event: MouseEvent) => event.stopPropagation()} onMouseMove={touch}>
+        <div class={browsing && !look ? 'osd covered' : 'osd'} onClick={(event: MouseEvent) => event.stopPropagation()} onMouseMove={touch}>
+          {look === 'sheet' ? sheetControls() : look === 'cards' ? cardControls() : <>
           <div class="osd-top">
             <h2>
               {episode ? item.name : (item.number ? `${item.number}  ${item.name}` : item.name)}
@@ -500,27 +631,18 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
             {menu === 'audio' && tracks && (
               <div class="picker" data-zone="picker">
                 <span>{t('audio')}</span>
-                {tracks.audio.map((a) => choice(`a${a.id}`, a.name, a.active, () => tracks.setAudio(a.id)))}
+                {languages('audio')}
               </div>
             )}
             {menu === 'subtitles' && tracks && (
               <div class="picker" data-zone="picker">
                 <span>{t('subtitles')}</span>
-                {choice('off', t('off'), subtitlesOff, () => tracks.setSubtitle(null))}
-                {tracks.subtitles.map((s) => choice(`s${s.id}`, s.name, s.active, () => tracks.setSubtitle(s.id)))}
+                {languages('subtitles')}
               </div>
             )}
 
             {/* Time runs left to right in every language. */}
-            {!live && mode === 'controls' ? (
-              <div dir="ltr" onBlurCapture={forgetPicked}>
-                <Focusable class="timeline seekbar" onClick={seekTo}>
-                  {timeline}
-                </Focusable>
-              </div>
-            ) : (
-              <div class="timeline" dir="ltr">{timeline}</div>
-            )}
+            {live ? <div class="timeline" dir="ltr">{timeline}</div> : seekbar(timeline)}
 
             {mode !== 'controls' ? (
               <p class="osd-hint">
@@ -547,27 +669,28 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
             ) : (
               /* Always the same seven buttons; the ones that can't be used here are greyed out. */
               <div class="controls icons-only" data-zone="controls" dir="ltr">
-                {iconButton('episodes', <EpisodesIcon />, episode && episodes ? openEpisodes : null, { menu: 'episodes' })}
-                {iconButton('restart', <RestartIcon />, restart)}
-                {iconButton('previous', <PreviousIcon />, previousEpisode ? () => playEpisode(previousEpisode, false) : null)}
-                {iconButton('play', paused ? <PlayIcon /> : <PauseIcon />, togglePlay, { primary: true })}
-                {iconButton('next', <NextIcon />, nextEpisode ? () => playEpisode(nextEpisode, nearEnd) : null)}
-                {iconButton('subtitles', <SubtitlesIcon />, hasSubtitles ? () => toggleMenu('subtitles') : null, { menu: 'subtitles' })}
-                {iconButton('audio', <AudioIcon />, hasAudio ? () => toggleMenu('audio') : null, { menu: 'audio' })}
+                {buttons.episodes}{buttons.restart}{buttons.previous}{buttons.play}{buttons.next}{buttons.subtitles}{buttons.audio}
               </div>
             )}
           </div>
+          </>}
         </div>
       )}
 
       {browsing && episode && episodes && (
         <EpisodePanel title={item.name} fallbackImage={item.image} episodes={episodes} current={episode} saved={saved}
-          side={data.menuSide} background={data.menuBackground} video={video.current} onClose={closeEpisodes}
+          side={data.menuSide} background={data.menuBackground} look={look} titleSize={data.titleSize} video={video.current} onClose={closeEpisodes}
           onPick={(target) => {
             if (target.id === episode.id) return closeEpisodes();
             playEpisode(target, false);
             setTimeout(() => focusDefault(root.current?.querySelector('[data-zone="controls"]') ?? null), 60);
           }} />
+      )}
+
+      {offerIntro && (
+        <div class={mode === 'controls' ? 'next-offer raised' : 'next-offer'} onClick={(event: MouseEvent) => event.stopPropagation()}>
+          <Focusable class={mode === 'controls' ? 'btn' : 'btn ready'} onClick={skipIntro}>{t('skipIntro')} <NextIcon /></Focusable>
+        </div>
       )}
 
       {offerNext && (

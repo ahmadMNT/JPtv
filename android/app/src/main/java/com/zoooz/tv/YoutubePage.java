@@ -4,11 +4,13 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.net.Uri;
 import android.view.KeyEvent;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -16,22 +18,27 @@ import android.webkit.WebViewClient;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 
 /**
- * YouTube's TV site, with youtube.js running in it to take the ads out. A separate page from the
- * app's own, so a website never gets the access the app has.
+ * YouTube's TV site, or a page the viewer added as a tab, with youtube.js running in it to take the ads
+ * out (it holds the scripts for both). A separate page from the app's own, so a website never gets the
+ * access the app has.
  */
 class YoutubePage {
     final WebView view;
 
     @SuppressLint("SetJavaScriptEnabled")
     YoutubePage(Activity activity, String url, Runnable onClose) {
-        String script = script(activity);
+        String script = asset(activity, "youtube.js");
+        boolean youtube = isYoutube(url);
+        String[] adHosts = youtube ? new String[0] : asset(activity, "adhosts.txt").trim().split("\\s+");
         view = new WebView(activity);
         view.setBackgroundColor(Color.BLACK);
 
@@ -43,7 +50,7 @@ class YoutubePage {
         settings.setLoadWithOverviewMode(true);
         settings.setAllowFileAccess(false);
         // YouTube shows its TV site only to browsers that say they are on a TV.
-        settings.setUserAgentString(
+        if (youtube) settings.setUserAgentString(
                 settings.getUserAgentString().replaceFirst("\\([^)]*\\)", "(Linux; Android 12; SMART-TV)").replace("Version/4.0 ", ""));
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true);
 
@@ -52,17 +59,39 @@ class YoutubePage {
             public void close() {
                 activity.runOnUiThread(onClose);
             }
+
+            /** The page before this one, or JPtv when this is the first. */
+            @JavascriptInterface
+            public void back() {
+                activity.runOnUiThread(() -> {
+                    if (view.canGoBack()) view.goBack();
+                    else onClose.run();
+                });
+            }
         }, "JptvShell");
 
         boolean early = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
         if (early) {
             WebViewCompat.addDocumentStartJavaScript(view, script,
-                    new HashSet<>(Arrays.asList("https://youtube.com", "https://*.youtube.com")));
+                    youtube ? new HashSet<>(Arrays.asList("https://youtube.com", "https://*.youtube.com")) : Collections.singleton("*"));
         }
         view.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView page, WebResourceRequest request) {
-                return !"https".equals(request.getUrl().getScheme());
+                String scheme = request.getUrl().getScheme();
+                return !"https".equals(scheme) && (youtube || !"http".equals(scheme));
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView page, WebResourceRequest request) {
+                String host = request.getUrl().getHost();
+                if (host == null || request.isForMainFrame()) return null;
+                for (String ad : adHosts) {
+                    if (host.equals(ad) || host.endsWith("." + ad)) {
+                        return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+                    }
+                }
+                return null;
             }
 
             @Override
@@ -113,14 +142,19 @@ class YoutubePage {
         view.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
     }
 
-    private static String script(Activity activity) {
-        try (InputStream in = activity.getAssets().open("www/youtube.js")) {
+    private static boolean isYoutube(String url) {
+        String host = Uri.parse(url).getHost();
+        return host != null && (host.equals("youtube.com") || host.endsWith(".youtube.com"));
+    }
+
+    private static String asset(Activity activity, String name) {
+        try (InputStream in = activity.getAssets().open("www/" + name)) {
             ByteArrayOutputStream text = new ByteArrayOutputStream();
             byte[] part = new byte[8192];
             for (int n = in.read(part); n > 0; n = in.read(part)) text.write(part, 0, n);
             return text.toString("UTF-8");
         } catch (IOException missing) {
-            throw new IllegalStateException("youtube.js is missing from the app", missing);
+            throw new IllegalStateException(name + " is missing from the app", missing);
         }
     }
 }
