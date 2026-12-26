@@ -104,6 +104,15 @@ describe('trailers and intros', () => {
     expect(introUrl({ tmdb: '27205', duration: 8880.4 })).toMatch(/tmdb_id=27205&duration_ms=8880400$/);
   });
 
+  it('fits an intro to a copy of another length', () => {
+    const read = (duration: number) => readIntro({ group_duration_ms: 2900000, intro: [{ start_ms: 300000, end_ms: 330000 }] }, duration);
+    expect(read(2900)).toEqual({ start: 300, end: 330 });
+    expect(read(2885)).toEqual({ start: 285, end: 315 });
+    expect(read(2910)).toEqual({ start: 300, end: 330 });
+    expect(read(2784)!.start).toBeCloseTo(288);
+    expect(read(2700)).toBeUndefined();
+  });
+
   it('uses an intro only when it makes sense', () => {
     expect(readIntro({ intro: [{ start_ms: 314499, end_ms: 331126 }] }, 2880)).toEqual({ start: 314.499, end: 331.126 });
     expect(readIntro({ intro: [{ start_ms: null, end_ms: 38000 }] }, 8880)).toEqual({ start: 0, end: 38 });

@@ -458,7 +458,7 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
         <>
           {/* Where the video still is, and where OK would take it. */}
           <b style={{ left: percent(position / duration) }} />
-          <em style={{ left: percent(share) }}>{formatTime(shown)} · OK</em>
+          <em style={{ left: percent(share) }}>{formatTime(shown)}</em>
         </>
       )}
     </div>
