@@ -32,7 +32,7 @@ function androidLink(android: any): TvLink {
   return {
     name: 'Android TV',
     start: async (answer) => {
-      (window as any).zooozRemote = (id: number, body: string) => {
+      (window as any).jptvRemote = (id: number, body: string) => {
         answer(body).then((reply) => android.remoteReply(id, reply));
       };
       const found = JSON.parse(android.startRemote());

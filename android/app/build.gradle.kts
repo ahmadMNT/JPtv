@@ -3,12 +3,12 @@ plugins {
 }
 
 android {
-    namespace = "com.zoooz.tv"
+    namespace = "com.jptv.tv"
     compileSdk = 36
 
     defaultConfig {
         // The store identity of the app. It can't change once published.
-        applicationId = "com.zoooz.tv"
+        applicationId = "com.jptv.tv"
         minSdk = 23
         targetSdk = 36
         versionCode = 1

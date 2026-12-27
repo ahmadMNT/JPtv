@@ -81,6 +81,7 @@ it('offers the requested skip times', () => {
 describe('appearance', () => {
   it('is dark until the viewer chooses light', () => {
     expect(emptyData().appearance).toBe('dark');
+    expect(emptyData()).toMatchObject({ theme: 'classic', color: 'gold' });
   });
 
   it('keeps the chosen highlight color in light, on white pages', () => {

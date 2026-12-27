@@ -16,8 +16,8 @@
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
-			<key>CFBundleURLName</key><string>com.zoooz.mobile.pair</string>
-			<key>CFBundleURLSchemes</key><array><string>zoooz</string></array>
+			<key>CFBundleURLName</key><string>com.jptv.mobile.pair</string>
+			<key>CFBundleURLSchemes</key><array><string>jptv</string></array>
 		</dict>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key><true/>

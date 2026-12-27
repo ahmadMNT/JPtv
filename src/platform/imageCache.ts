@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { proxied } from './http';
 
-const DATABASE = 'zoooz-images';
+const DATABASE = 'jptv-images';
 const STORE = 'images';
 /** Pictures kept ready in memory; the rest are read back from storage when needed. */
 const IN_MEMORY = 600;
@@ -21,6 +21,8 @@ let database: Promise<IDBDatabase | null> | undefined;
 function open(): Promise<IDBDatabase | null> {
   database ??= new Promise((resolve) => {
     try {
+      // Pictures kept under the app's old name would only take up room.
+      indexedDB.deleteDatabase('zoooz-images');
       const request = indexedDB.open(DATABASE, 1);
       request.onupgradeneeded = () => request.result.createObjectStore(STORE);
       request.onsuccess = () => resolve(request.result);

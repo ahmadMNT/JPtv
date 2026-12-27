@@ -16,7 +16,7 @@ Elsewhere, press and hold a title to favorite it, and press and hold a category 
 
 In Movies and Series, the button at the end of the categories sets the order: A-Z, Z-A, Date ascending or Date descending. Choosing the same one again goes back to the provider's order.
 
-The theme (Classic, Onyx, Cinema, Violet or Aurora) and its color (gold, red, blue, green or violet) are in Settings, the same as on the TV. Onyx and Violet also arrange a title's page and the player in their own way. They live in `shared/src/commonMain/kotlin/com/zoooz/mobile/ui/Theme.kt`.
+The theme (Classic, Onyx, Cinema, Violet or Aurora) and its color (gold, red, blue, green or violet) are in Settings, the same as on the TV. Onyx and Violet also arrange a title's page and the player in their own way. They live in `shared/src/commonMain/kotlin/com/jptv/mobile/ui/Theme.kt`.
 
 Tab size, item size and shape (tall or wide), title size and position (on or under the picture), and whether Live TV is a list or a grid are in Settings.
 

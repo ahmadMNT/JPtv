@@ -4,7 +4,9 @@ import { tvLink, type TvAddress, type TvLink } from './link';
 import { createRemote, type Pairing, type RemoteTv } from './protocol';
 
 // The secret is saved so a paired phone stays paired. Having one saved means the remote is on.
-const KEY = 'zoooz.remote';
+const KEY = 'jptv.remote';
+/** The same under the app's old name. Moved once, so paired phones stay paired. */
+const OLD_KEY = 'zoooz.remote';
 
 export interface RemoteStatus {
   on: boolean;
@@ -24,6 +26,11 @@ const newCode = () => random(4, '0123456789');
 
 function savedToken(): string {
   try {
+    const old = localStorage.getItem(OLD_KEY);
+    if (old) {
+      if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, old);
+      localStorage.removeItem(OLD_KEY);
+    }
     return localStorage.getItem(KEY) ?? '';
   } catch {
     return '';
@@ -99,6 +106,6 @@ export function useRemoteStatus(): RemoteStatus {
   return status;
 }
 
-/** What the QR code says. The phone app opens links that start with "zoooz:". */
+/** What the QR code says. The phone app opens links that start with "jptv:". */
 export const pairingLink = (found: TvAddress, token: string, name: string) =>
-  `zoooz://pair?host=${encodeURIComponent(found.address)}&port=${found.port}&token=${token}&name=${encodeURIComponent(name)}`;
+  `jptv://pair?host=${encodeURIComponent(found.address)}&port=${found.port}&token=${token}&name=${encodeURIComponent(name)}`;

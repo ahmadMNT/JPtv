@@ -8,7 +8,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.zoooz.mobile.shared"
+        namespace = "com.jptv.mobile.shared"
         compileSdk = 37
         minSdk = 24
         androidResources { enable = true }
@@ -58,5 +58,5 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "com.zoooz.mobile.res"
+    packageOfResClass = "com.jptv.mobile.res"
 }

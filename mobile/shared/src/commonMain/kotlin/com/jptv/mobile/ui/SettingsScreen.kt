@@ -1,0 +1,366 @@
+package com.jptv.mobile.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.SingletonImageLoader
+import coil3.compose.LocalPlatformContext
+import com.jptv.mobile.data.Appearance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import com.jptv.mobile.data.CUSTOM_TABS_LIMIT
+import com.jptv.mobile.data.CardShape
+import com.jptv.mobile.data.CategoryMenu
+import com.jptv.mobile.data.CustomTab
+import com.jptv.mobile.data.webAddress
+import io.ktor.http.Url
+import com.jptv.mobile.data.ChannelLayout
+import com.jptv.mobile.data.SKIP_CHOICES
+import com.jptv.mobile.data.SourceType
+import com.jptv.mobile.data.SubtitleSize
+import com.jptv.mobile.data.TitlePlace
+import com.jptv.mobile.data.ViewSize
+import com.jptv.mobile.data.Kind
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.jptv.mobile.data.removeSource
+import com.jptv.mobile.text.Language
+import com.jptv.mobile.text.Word
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    val colors = LocalPalette.current
+    Column(Modifier.fillMaxWidth().clip(corners(16.dp)).background(colors.panel).padding(14.dp)) {
+        Text(title, Modifier.padding(bottom = 10.dp), color = colors.muted, fontSize = 13.sp)
+        content()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Choices(content: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+@Composable
+private fun SizeChoices(sizes: List<ViewSize>, chosen: ViewSize, onChoose: (ViewSize) -> Unit) {
+    Choices {
+        sizes.forEach { size ->
+            val word = when (size) {
+                ViewSize.SMALL -> Word.SMALL
+                ViewSize.NORMAL -> Word.MEDIUM
+                ViewSize.LARGE -> Word.LARGE
+                ViewSize.HUGE -> Word.EXTRA_LARGE
+            }
+            Chip(t(word), size == chosen, { onChoose(size) })
+        }
+    }
+}
+
+@Composable
+private fun Tick(on: Boolean, onToggle: () -> Unit, label: @Composable () -> Unit) {
+    val colors = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().clip(corners(12.dp)).clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            on, null,
+            Modifier.padding(end = 4.dp),
+            colors = CheckboxDefaults.colors(checkedColor = colors.accent, uncheckedColor = colors.muted, checkmarkColor = colors.ink),
+        )
+        label()
+    }
+}
+
+/** The websites the viewer added to the tabs, and a small form for another one. */
+@Composable
+private fun CustomTabs(app: AppState) {
+    val colors = LocalPalette.current
+    val tabs = app.data.customTabs
+    var adding by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<Word?>(null) }
+
+    fun close() {
+        adding = false
+        address = ""
+        name = ""
+        error = null
+    }
+
+    fun save() {
+        val url = webAddress(address)
+        error = when {
+            url == null -> Word.BAD_WEB_ADDRESS
+            tabs.any { it.url == url } -> Word.TAB_EXISTS
+            else -> null
+        }
+        if (url == null || error != null) return
+        val title = name.trim().ifEmpty { Url(url).host.removePrefix("www.") }
+        app.store.update { it.copy(customTabs = it.customTabs + CustomTab(title, url)) }
+        close()
+    }
+
+    Text(t(Word.CUSTOM_TABS_HELP), Modifier.padding(bottom = 8.dp), color = colors.muted, fontSize = 13.sp)
+    tabs.forEach { tab ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tab.name)
+                Text(tab.url, color = colors.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton({
+                if (app.web == tab) app.tab = Tab.HOME
+                app.store.update { it.copy(customTabs = it.customTabs - tab) }
+            }) { Text(t(Word.REMOVE)) }
+        }
+    }
+    when {
+        adding -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Field(address, { address = it }, t(Word.TAB_ADDRESS), KeyboardType.Uri)
+            Field(name, { name = it }, t(Word.NAME_OPTIONAL), exact = false)
+            error?.let { Text(t(it), color = Color(if (colors.isLight) 0xFFC2271B else 0xFFFF9D94), fontSize = 13.sp) }
+            Choices {
+                Chip(t(Word.SAVE), true, ::save)
+                Chip(t(Word.CANCEL), false, ::close)
+            }
+        }
+        tabs.size < CUSTOM_TABS_LIMIT -> Chip(t(Word.ADD_TAB), false, { adding = true })
+    }
+}
+
+@Composable
+fun LanguageChoices(app: AppState) {
+    Choices {
+        Chip("English", app.data.language == Language.EN, { app.store.update { it.copy(language = Language.EN) } })
+        Chip("العربية", app.data.language == Language.AR, { app.store.update { it.copy(language = Language.AR) } })
+    }
+}
+
+/** All the text in Settings follows the title size, and is a little smaller than elsewhere. */
+@Composable
+fun SettingsScreen(app: AppState) {
+    val density = LocalDensity.current
+    val larger = Density(density.density, density.fontScale * LocalTitleScale.current * .92f)
+    CompositionLocalProvider(LocalDensity provides larger) { SettingsList(app) }
+}
+
+@Composable
+private fun SettingsList(app: AppState) {
+    val colors = LocalPalette.current
+    val data = app.data
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackButton({ app.pop() })
+            Heading(t(Word.SETTINGS), Modifier.padding(start = 12.dp))
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Section(t(Word.LANGUAGE)) { LanguageChoices(app) }
+            Section(t(Word.APPEARANCE)) {
+                Choices {
+                    Appearance.entries.forEach { appearance ->
+                        Chip(
+                            t(if (appearance == Appearance.LIGHT) Word.LIGHT else Word.DARK),
+                            data.appearance == appearance,
+                            { app.store.update { it.copy(appearance = appearance) } },
+                        )
+                    }
+                }
+            }
+            Section(t(Word.THEME)) {
+                Choices {
+                    Theme.entries.forEach { theme ->
+                        Chip(t(theme.word), data.look == theme, { app.store.update { it.copy(theme = theme.id, color = theme.color.id) } })
+                    }
+                }
+            }
+            Section(t(Word.COLOR)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    ThemeColor.entries.forEach { color ->
+                        Box(
+                            Modifier.size(38.dp)
+                                .border(2.dp, if (data.lookColor == color) colors.text else colors.panel, CircleShape)
+                                .padding(4.dp).clip(CircleShape).background(color.swatch)
+                                .clickable(onClickLabel = t(color.word)) { app.store.update { it.copy(theme = it.look.id, color = color.id) } },
+                        )
+                    }
+                }
+            }
+            Section(t(Word.SKIP_TIME)) {
+                Choices {
+                    SKIP_CHOICES.forEach { seconds ->
+                        Chip(
+                            if (seconds < 60) t(Word.SECONDS, "n" to seconds) else t(Word.MINUTES, "n" to seconds / 60),
+                            data.skipSeconds == seconds,
+                            { app.store.update { it.copy(skipSeconds = seconds) } },
+                        )
+                    }
+                }
+            }
+            Section(t(Word.SKIP_INTRO_BUTTON)) {
+                Tick(data.skipIntro, { app.store.update { it.copy(skipIntro = !it.skipIntro) } }) {
+                    Text(t(Word.SKIP_INTRO_HELP), color = colors.muted, fontSize = 13.sp)
+                }
+            }
+            Section(t(Word.SUBTITLE_SIZE)) {
+                Choices {
+                    SubtitleSize.entries.forEach { size ->
+                        val word = when (size) {
+                            SubtitleSize.SMALL -> Word.SMALL
+                            SubtitleSize.MEDIUM -> Word.MEDIUM
+                            SubtitleSize.LARGE -> Word.LARGE
+                        }
+                        Chip(t(word), data.subtitleSize == size, { app.store.update { it.copy(subtitleSize = size) } })
+                    }
+                }
+            }
+            Section(t(Word.TAB_SIZE)) {
+                SizeChoices(ViewSize.entries, data.tabSize) { size -> app.store.update { it.copy(tabSize = size) } }
+            }
+            Section(t(Word.EXTRA_TABS)) {
+                listOf(Tab.FAVORITES, Tab.YOUTUBE).forEach { tab ->
+                    Tick(data.shows(tab), {
+                        app.store.update { if (tab == Tab.FAVORITES) it.copy(favoritesTab = !it.favoritesTab) else it.copy(youtubeTab = !it.youtubeTab) }
+                        if (app.tab !in app.tabs) app.tab = Tab.HOME
+                    }) { Text(t(tab.word)) }
+                }
+            }
+            Section(t(Word.CUSTOM_TABS)) { CustomTabs(app) }
+            // A phone has no room for the biggest cards: they would be one to a row.
+            val sizes = if (LocalWide.current) ViewSize.entries else ViewSize.entries - ViewSize.HUGE
+            Section(t(Word.ITEM_SIZE)) {
+                SizeChoices(sizes, data.itemSize) { size -> app.store.update { it.copy(itemSize = size) } }
+            }
+            Section(t(Word.ITEM_SHAPE)) {
+                Choices {
+                    CardShape.entries.forEach { shape ->
+                        Chip(t(if (shape == CardShape.TALL) Word.TALL else Word.WIDE), data.cardShape == shape, { app.store.update { it.copy(cardShape = shape) } })
+                    }
+                }
+            }
+            Section(t(Word.TITLE_SIZE)) {
+                SizeChoices(ViewSize.entries, data.titleSize) { size -> app.store.update { it.copy(titleSize = size) } }
+            }
+            Section(t(Word.TITLE_PLACE)) {
+                Choices {
+                    TitlePlace.entries.forEach { place ->
+                        Chip(t(if (place == TitlePlace.ON) Word.ON_IMAGE else Word.UNDER_IMAGE), data.titlePlace == place, { app.store.update { it.copy(titlePlace = place) } })
+                    }
+                }
+            }
+            if (LocalRail.current) {
+                Section(t(Word.CATEGORY_MENU)) {
+                    Choices {
+                        CategoryMenu.entries.forEach { place ->
+                            Chip(t(if (place == CategoryMenu.BESIDE) Word.BESIDE else Word.COVER), data.categoryMenu == place, { app.store.update { it.copy(categoryMenu = place) } })
+                        }
+                    }
+                }
+            }
+            Section(t(Word.CHANNEL_LAYOUT)) {
+                Choices {
+                    ChannelLayout.entries.forEach { layout ->
+                        Chip(
+                            t(if (layout == ChannelLayout.GRID) Word.GRID else Word.LIST),
+                            data.channelLayout == layout,
+                            { app.store.update { it.copy(channelLayout = layout) } },
+                        )
+                    }
+                }
+            }
+            Section(t(Word.HOME_RECENT)) {
+                // Tick any of them; with none ticked the row is hidden.
+                listOf(Kind.MOVIE to Word.MOVIES, Kind.SERIES to Word.SERIES, Kind.LIVE to Word.LIVE_TV).forEach { (kind, word) ->
+                    val on = kind in data.recentKinds
+                    Tick(on, { app.store.update { it.copy(recentKinds = if (on) it.recentKinds - kind else it.recentKinds + kind) } }) { Text(t(word)) }
+                }
+            }
+            Section(t(Word.NEW_BANNER)) {
+                Tick(data.newBanner, { app.store.update { it.copy(newBanner = !it.newBanner) } }) {
+                    Text(t(Word.NEW_BANNER_HELP), color = colors.muted, fontSize = 13.sp)
+                }
+            }
+            Section(t(Word.PLAYLISTS)) {
+                var removing by remember { mutableStateOf<String?>(null) }
+                data.sources.forEach { source ->
+                    val active = source.id == data.active?.id
+                    Row(
+                        Modifier.fillMaxWidth().clickable { app.store.update { it.copy(activeId = source.id) } }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(source.name, color = if (active) colors.accent else colors.text)
+                            Text(
+                                t(if (source.type == SourceType.M3U) Word.M3U_LINK else Word.XTREAM_LOGIN) +
+                                    if (active) " · ${t(Word.IN_USE)}" else "",
+                                color = colors.muted, fontSize = 12.sp,
+                            )
+                        }
+                        TextButton({ app.push(Screen.AddSource(source.type, source.id)) }) { Text(t(Word.EDIT)) }
+                        TextButton({
+                            if (removing == source.id) app.store.update { it.removeSource(source.id) } else removing = source.id
+                        }) {
+                            Text(t(if (removing == source.id) Word.CONFIRM_REMOVE else Word.REMOVE))
+                        }
+                    }
+                }
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(t(Word.ADD_M3U), false, { app.push(Screen.AddSource(SourceType.M3U)) })
+                    Chip(t(Word.ADD_XTREAM), false, { app.push(Screen.AddSource(SourceType.XTREAM)) })
+                    Chip(t(Word.RELOAD), false, {
+                        app.reload()
+                        app.stack.clear()
+                        app.tab = Tab.HOME
+                    })
+                }
+            }
+            Section(t(Word.IMAGE_CACHE)) {
+                val context = LocalPlatformContext.current
+                var cleared by remember { mutableStateOf(0) }
+                val bytes = remember(cleared) { SingletonImageLoader.get(context).diskCache?.size ?: 0L }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(t(Word.SIZE_MB, "size" to (bytes + 524_288) / 1_048_576), Modifier.weight(1f))
+                    TextButton({
+                        val loader = SingletonImageLoader.get(context)
+                        loader.memoryCache?.clear()
+                        loader.diskCache?.clear()
+                        cleared++
+                    }) { Text(t(Word.CLEAR)) }
+                }
+            }
+        }
+    }
+}

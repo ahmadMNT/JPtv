@@ -4,10 +4,10 @@ plugins {
 }
 
 android {
-    namespace = "com.zoooz.mobile"
+    namespace = "com.jptv.mobile"
     compileSdk = 37
     defaultConfig {
-        applicationId = "com.zoooz.mobile"
+        applicationId = "com.jptv.mobile"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

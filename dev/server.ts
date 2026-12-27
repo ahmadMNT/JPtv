@@ -130,7 +130,7 @@ function playlist(base: string) {
 
 export function devServer(): Plugin {
   return {
-    name: 'zoooz-dev-server',
+    name: 'jptv-dev-server',
     configureServer(server) {
       server.middlewares.use('/__proxy', async (req, res) => {
         const target = new URL(req.url ?? '', 'http://localhost').searchParams.get('url') ?? '';
