@@ -148,7 +148,7 @@ That certificate only works on your own TVs. Giving the app to other people mean
 
 - Subtitles stored inside a movie or episode file are only available on LG. Subtitles that come with an HLS stream work on all three.
 - The YouTube tab shows YouTube's TV site inside JPtv on LG and Android TV, with its ads taken out by `mobile/shared/src/commonMain/composeResources/files/youtube.js`. Samsung doesn't let an app change another site's page, so there the tab opens the TV's own YouTube app, which can show ads.
-- Tabs you add yourself open inside JPtv on LG and Android TV, with the ad servers in `mobile/shared/src/commonMain/composeResources/files/adhosts.txt` and pop-ups blocked. On Samsung they open in the TV's browser, which can show ads.
+- Tabs you add yourself open inside JPtv on LG and Android TV, with ads and pop-ups blocked: ad servers by name (`mobile/shared/src/commonMain/composeResources/files/adhosts.txt`) and unknown ones by how they load (`webtab.js` beside it). On Samsung they open in the TV's browser, which can show ads.
 - A trailer on Samsung opens the TV's YouTube app.
 - Some video and audio formats play on one TV and not on another.
 

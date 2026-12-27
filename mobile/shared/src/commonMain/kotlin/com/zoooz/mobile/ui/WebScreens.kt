@@ -23,6 +23,8 @@ private const val YOUTUBE_HOME = "https://m.youtube.com/"
 /** Schemes a page may open here. Others, such as YouTube's "open in app" links, are ignored. */
 fun opensInPage(url: String) = url.startsWith("https://") || url.startsWith("http://") || url.startsWith("about:") || url.startsWith("blob:")
 
+fun isAdHost(host: String?, adHosts: List<String>) = host != null && adHosts.any { host == it || host.endsWith(".$it") }
+
 /**
  * A website. [script] runs in it before the page does and takes the ads out; nothing is loaded from [adHosts].
  * Leaving the screen stops whatever was playing. [onLeave] is for Back when there is no earlier page.

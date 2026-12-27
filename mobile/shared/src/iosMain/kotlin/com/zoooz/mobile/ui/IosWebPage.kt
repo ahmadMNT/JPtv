@@ -34,11 +34,11 @@ import platform.WebKit.javaScriptEnabled
 import platform.darwin.NSObject
 
 /** Keeps everything in this one page. */
-private class PageRules : NSObject(), WKNavigationDelegateProtocol, WKUIDelegateProtocol {
+private class PageRules(private val adHosts: List<String>) : NSObject(), WKNavigationDelegateProtocol, WKUIDelegateProtocol {
     override fun webView(webView: WKWebView, decidePolicyForNavigationAction: WKNavigationAction, decisionHandler: (WKNavigationActionPolicy) -> Unit) {
-        val url = decidePolicyForNavigationAction.request.URL?.absoluteString.orEmpty()
+        val url = decidePolicyForNavigationAction.request.URL
         decisionHandler(
-            if (opensInPage(url)) WKNavigationActionPolicy.WKNavigationActionPolicyAllow
+            if (opensInPage(url?.absoluteString.orEmpty()) && !isAdHost(url?.host, adHosts)) WKNavigationActionPolicy.WKNavigationActionPolicyAllow
             else WKNavigationActionPolicy.WKNavigationActionPolicyCancel,
         )
     }
@@ -91,7 +91,7 @@ private fun webView(url: String, script: String, adHosts: List<String>, rules: P
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier: Modifier, onLeave: () -> Unit) {
-    val rules = remember { PageRules() }
+    val rules = remember { PageRules(adHosts) }
     val web = remember { webView(url, script, adHosts, rules) }
     UIKitView(
         factory = { web },

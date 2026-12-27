@@ -92,11 +92,11 @@ private fun webView(activity: ComponentActivity, url: String, script: String, ad
     if (early) WebViewCompat.addDocumentStartJavaScript(this, script, setOf("*"))
     webChromeClient = fullScreen
     webViewClient = object : WebViewClient() {
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !opensInPage(request.url.toString())
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+            !opensInPage(request.url.toString()) || isAdHost(request.url.host, adHosts)
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            val host = request.url.host
-            val ad = host != null && !request.isForMainFrame && adHosts.any { host == it || host.endsWith(".$it") }
+            val ad = !request.isForMainFrame && isAdHost(request.url.host, adHosts)
             return if (ad) WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
         }
 

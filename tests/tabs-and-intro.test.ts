@@ -74,6 +74,16 @@ describe('tabs the viewer adds', () => {
     expect(window.open('https://popup.example')).toBeNull();
   });
 
+  it('knows ads that change their name by how they look', () => {
+    const { looksLikeAd } = open('jet.films.example').window.jptvPage;
+    for (const ad of ['https://ju.pipeagepory.cfd/cx/Fln', '//a.example.net/ab/12/ef/0123456789abcdef0123456789abcdef.js']) {
+      expect(looksLikeAd(ad), ad).toBe(true);
+    }
+    for (const fine of ['https://films.example/watch/137208', 'https://www.wikipedia.org/wiki/Film', 'https://vimeo.com/76979871', '/episodes/12/']) {
+      expect(looksLikeAd(fine), fine).toBe(false);
+    }
+  });
+
   it('leaves the app itself, YouTube and its sign-in alone', () => {
     expect(open('', 'file:').window.jptvPage).toBeUndefined();
     expect(open('www.youtube.com').window.jptvPage).toBeUndefined();

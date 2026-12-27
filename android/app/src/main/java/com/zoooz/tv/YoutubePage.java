@@ -79,19 +79,22 @@ class YoutubePage {
             @Override
             public boolean shouldOverrideUrlLoading(WebView page, WebResourceRequest request) {
                 String scheme = request.getUrl().getScheme();
-                return !"https".equals(scheme) && (youtube || !"http".equals(scheme));
+                return isAd(request) || !"https".equals(scheme) && (youtube || !"http".equals(scheme));
             }
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView page, WebResourceRequest request) {
+                if (request.isForMainFrame() || !isAd(request)) return null;
+                return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+            }
+
+            private boolean isAd(WebResourceRequest request) {
                 String host = request.getUrl().getHost();
-                if (host == null || request.isForMainFrame()) return null;
+                if (host == null) return false;
                 for (String ad : adHosts) {
-                    if (host.equals(ad) || host.endsWith("." + ad)) {
-                        return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
-                    }
+                    if (host.equals(ad) || host.endsWith("." + ad)) return true;
                 }
-                return null;
+                return false;
             }
 
             @Override
