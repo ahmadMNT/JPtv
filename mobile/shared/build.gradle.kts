@@ -51,6 +51,8 @@ kotlin {
         }
         iosMain.dependencies {
             implementation("io.ktor:ktor-client-darwin:3.6.1")
+            // Swiping from the edge to go back.
+            implementation("org.jetbrains.compose.ui:ui-backhandler:1.12.2")
         }
     }
 }

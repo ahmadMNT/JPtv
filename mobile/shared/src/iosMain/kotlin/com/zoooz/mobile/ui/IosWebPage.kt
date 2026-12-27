@@ -90,7 +90,7 @@ private fun webView(url: String, script: String, adHosts: List<String>, rules: P
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier: Modifier, onLeave: () -> Unit) {
+actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier: Modifier, history: WebHistory, onLeave: () -> Unit) {
     val rules = remember { PageRules() }
     val web = remember { webView(url, script, adHosts, rules) }
     UIKitView(
@@ -99,11 +99,13 @@ actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier:
         // The page scrolls and pinches by itself.
         properties = UIKitInteropProperties(interactionMode = UIKitInteropInteractionMode.NonCooperative),
     )
-    // The app stays upright, but a video in full screen turns sideways.
+    // Watches for earlier pages to go back to. Also, the app stays upright, but a video in full screen turns sideways.
     LaunchedEffect(web) {
+        history.goBack = { web.goBack() }
         var wide = false
         while (true) {
             delay(250)
+            history.canGoBack = web.canGoBack
             val full = web.fullscreenState == WKFullscreenState.WKFullscreenStateInFullscreen
             if (full != wide) {
                 wide = full

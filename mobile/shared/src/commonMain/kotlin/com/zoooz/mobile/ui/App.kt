@@ -55,6 +55,7 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.svg.SvgDecoder
 import com.zoooz.mobile.Platform
 import com.zoooz.mobile.SystemBack
+import com.zoooz.mobile.TabBack
 import com.zoooz.mobile.data.Episode
 import com.zoooz.mobile.data.Item
 import com.zoooz.mobile.data.Kind
@@ -217,9 +218,8 @@ fun App(platform: Platform) {
             LocalTitlePlace provides data.titlePlace,
         ) {
         val top = app.stack.lastOrNull()
-        SystemBack(enabled = top != null || app.tab != Tab.HOME || app.web != null) {
-            if (app.stack.isNotEmpty()) app.pop() else app.tab = Tab.HOME
-        }
+        SystemBack(enabled = top != null) { app.pop() }
+        TabBack(enabled = top == null && (app.tab != Tab.HOME || app.web != null)) { app.tab = Tab.HOME }
         val states = rememberSaveableStateHolder()
         val source = data.active?.id
         when {

@@ -190,38 +190,40 @@ fun AddSourceScreen(app: AppState, type: SourceType, editId: String? = null) {
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        BackButton({ app.pop() })
-        Heading(t(if (existing != null) Word.EDIT_PLAYLIST else if (m3u) Word.M3U_LINK else Word.XTREAM_LOGIN))
-        GoldButton(t(Word.SCAN_QR), { scanProblem = false; scan() }, Modifier.fillMaxWidth(), icon = Icons.qr)
-        if (scanProblem) Text(t(Word.NOT_LOGIN_CODE), color = LocalPalette.current.accent)
-        Field(name, { name = it }, t(Word.NAME_OPTIONAL), exact = false)
-        if (m3u) {
-            Field(url, { url = it }, t(Word.PLAYLIST_ADDRESS), KeyboardType.Uri)
-        } else {
-            Field(server, { server = it }, t(Word.SERVER), KeyboardType.Uri)
-            Field(username, { username = it }, t(Word.USERNAME), KeyboardType.Ascii)
-            Field(password, { password = it }, t(Word.PASSWORD), KeyboardType.Password, secret = true)
-        }
-        if (missing) Text(t(Word.FILL_ALL), color = LocalPalette.current.accent)
-        error?.let { Text(errorText(it), color = LocalPalette.current.accent) }
-        if ((error as? LoadError)?.word == Word.ERROR_REFUSED) {
-            if (!m3u) {
-                sent?.let {
-                    Text(
-                        t(Word.SENT_DETAILS, "server" to it.server, "user" to it.username, "count" to it.password.length, "first" to it.password.take(1)),
-                        color = LocalPalette.current.muted, fontSize = 12.sp,
-                    )
-                }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        BackButton({ app.pop() }, Modifier.padding(start = 20.dp, top = 12.dp, bottom = 6.dp))
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Heading(t(if (existing != null) Word.EDIT_PLAYLIST else if (m3u) Word.M3U_LINK else Word.XTREAM_LOGIN))
+            GoldButton(t(Word.SCAN_QR), { scanProblem = false; scan() }, Modifier.fillMaxWidth(), icon = Icons.qr)
+            if (scanProblem) Text(t(Word.NOT_LOGIN_CODE), color = LocalPalette.current.accent)
+            Field(name, { name = it }, t(Word.NAME_OPTIONAL), exact = false)
+            if (m3u) {
+                Field(url, { url = it }, t(Word.PLAYLIST_ADDRESS), KeyboardType.Uri)
+            } else {
+                Field(server, { server = it }, t(Word.SERVER), KeyboardType.Uri)
+                Field(username, { username = it }, t(Word.USERNAME), KeyboardType.Ascii)
+                Field(password, { password = it }, t(Word.PASSWORD), KeyboardType.Password, secret = true)
             }
-            Text(t(Word.REFUSED_TIP), color = LocalPalette.current.muted, fontSize = 12.sp)
+            if (missing) Text(t(Word.FILL_ALL), color = LocalPalette.current.accent)
+            error?.let { Text(errorText(it), color = LocalPalette.current.accent) }
+            if ((error as? LoadError)?.word == Word.ERROR_REFUSED) {
+                if (!m3u) {
+                    sent?.let {
+                        Text(
+                            t(Word.SENT_DETAILS, "server" to it.server, "user" to it.username, "count" to it.password.length, "first" to it.password.take(1)),
+                            color = LocalPalette.current.muted, fontSize = 12.sp,
+                        )
+                    }
+                }
+                Text(t(Word.REFUSED_TIP), color = LocalPalette.current.muted, fontSize = 12.sp)
+            }
+            GoldButton(
+                t(if (existing != null) (if (busy) Word.SAVING else Word.SAVE) else if (busy) Word.CONNECTING else Word.CONNECT),
+                { connect() }, Modifier.fillMaxWidth(), enabled = !busy,
+            )
         }
-        GoldButton(
-            t(if (existing != null) (if (busy) Word.SAVING else Word.SAVE) else if (busy) Word.CONNECTING else Word.CONNECT),
-            { connect() }, Modifier.fillMaxWidth(), enabled = !busy,
-        )
     }
 }

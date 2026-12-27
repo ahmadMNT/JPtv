@@ -5,6 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.window.ComposeUIViewController
 import com.zoooz.mobile.player.IosVideoPlayer
 import com.zoooz.mobile.player.VideoPlayer
@@ -35,9 +37,14 @@ fun openLink(url: String) {
     PairLinks.pending = url
 }
 
-/** iPhones have no Back button; every screen has its own. */
+/** iPhones have no Back button. Every screen has its own, and swiping from the edge does the same. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-actual fun SystemBack(enabled: Boolean, onBack: () -> Unit) {
+actual fun SystemBack(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
+
+/** On an iPhone, tabs have nothing to go back to. The swipe there belongs to a website's own pages. */
+@Composable
+actual fun TabBack(enabled: Boolean, onBack: () -> Unit) {
 }
 
 /** The window's style also sets the keyboard to match. */

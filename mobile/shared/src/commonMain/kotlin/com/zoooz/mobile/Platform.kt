@@ -24,3 +24,7 @@ expect fun rememberQrScanner(prompt: String, denied: String, onScanned: (String)
 /** Android's Back button or gesture. iPhones have none, so screens also show a back button. */
 @Composable
 expect fun SystemBack(enabled: Boolean, onBack: () -> Unit)
+
+/** Back from a tab to the first one, on phones where Back does that. */
+@Composable
+expect fun TabBack(enabled: Boolean, onBack: () -> Unit)

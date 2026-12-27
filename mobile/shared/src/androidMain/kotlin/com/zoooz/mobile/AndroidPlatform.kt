@@ -32,6 +32,9 @@ actual fun SystemBack(enabled: Boolean, onBack: () -> Unit) {
 }
 
 @Composable
+actual fun TabBack(enabled: Boolean, onBack: () -> Unit) = SystemBack(enabled, onBack)
+
+@Composable
 actual fun StatusBarIcons(lightPage: Boolean) {
     val view = LocalView.current
     SideEffect {

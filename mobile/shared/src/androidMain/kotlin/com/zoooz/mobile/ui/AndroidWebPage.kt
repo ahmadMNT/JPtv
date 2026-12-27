@@ -78,7 +78,7 @@ private class FullScreen(private val activity: ComponentActivity) : WebChromeCli
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-private fun webView(activity: ComponentActivity, url: String, script: String, adHosts: List<String>, fullScreen: FullScreen) = WebView(activity).apply {
+private fun webView(activity: ComponentActivity, url: String, script: String, adHosts: List<String>, fullScreen: FullScreen, history: WebHistory) = WebView(activity).apply {
     layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
     setBackgroundColor(Color.BLACK)
     settings.javaScriptEnabled = true
@@ -100,19 +100,24 @@ private fun webView(activity: ComponentActivity, url: String, script: String, ad
             return if (ad) WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
         }
 
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            history.canGoBack = view.canGoBack()
+        }
+
         // For phones whose WebView is too old for the line above. The script itself runs only once a page.
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (!early) view.evaluateJavascript(script, null)
         }
     }
+    history.goBack = { goBack() }
     loadUrl(url)
 }
 
 @Composable
-actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier: Modifier, onLeave: () -> Unit) {
+actual fun WebPage(url: String, script: String, adHosts: List<String>, modifier: Modifier, history: WebHistory, onLeave: () -> Unit) {
     val activity = LocalContext.current.activity()
     val fullScreen = remember { FullScreen(activity) }
-    val web = remember { webView(activity, url, script, adHosts, fullScreen) }
+    val web = remember { webView(activity, url, script, adHosts, fullScreen, history) }
     AndroidView(factory = { web }, modifier = modifier)
     BackHandler {
         when {

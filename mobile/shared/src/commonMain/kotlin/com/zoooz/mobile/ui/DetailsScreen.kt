@@ -215,16 +215,19 @@ fun DetailsScreen(app: AppState, item: Item) {
             }
         }
     } else {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            Box(Modifier.fillMaxWidth().height(280.dp)) {
-                Picture(details?.backdrop ?: item.backdrop ?: details?.image ?: item.image, item.name, Modifier.fillMaxSize(), initials = false)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.5f to Color.Transparent, 1f to colors.bg)))
-                BackButton({ app.pop() }, Modifier.padding(14.dp))
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                item {
+                    Box(Modifier.fillMaxWidth().height(280.dp)) {
+                        Picture(details?.backdrop ?: item.backdrop ?: details?.image ?: item.image, item.name, Modifier.fillMaxSize(), initials = false)
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.5f to Color.Transparent, 1f to colors.bg)))
+                    }
+                }
+                item { infoBlock() }
+                rest()
             }
-        }
-            item { infoBlock() }
-            rest()
+            // Over the list, so it is still there after scrolling down to the episodes.
+            BackButton({ app.pop() }, Modifier.padding(14.dp))
         }
     }
 }
