@@ -23,28 +23,28 @@ export function introUrl({ tmdb, season, episode, duration }: Title): string {
 }
 
 /**
- * Fits times that were measured on a copy of another length to this one; undefined when the copies differ too much.
- * The database answers with the closest copy it has, which can be minutes longer or shorter, and doesn't say so.
- * ponytail: assumes a shorter copy lost its beginning (a recap or a logo), as the lengths alone can't tell.
- * When it lost its end instead, the button comes that much too early. Comparing the sound would settle it.
+ * Moves an opening that was measured on a copy of another length to where it should be in this one.
+ * The database answers with the closest copy it has, which can be minutes longer or shorter.
+ * ponytail: lengths alone can't tell where a shorter copy was cut, so this assumes the beginning (a recap or a logo),
+ * by 30 seconds at most. A wrong guess shows the button too early, never too late. Comparing the sound would settle it.
  */
-function fitter(measured: number, duration: number): ((time: number) => number) | undefined {
-  if (!(measured > 0)) return (time) => time;
+function fit({ start, end }: Intro, measured: number, duration: number): Intro {
+  if (!(measured > 0)) return { start, end };
   const speed = duration / measured;
   // A film at 24 pictures a second that plays at 25, as on European TV: everything comes 4% sooner.
-  if (speed > 0.957 && speed < 0.962) return (time) => time * speed;
-  const missing = measured - duration;
-  if (Math.abs(missing) > 30) return undefined;
-  return (time) => Math.max(0, time - Math.max(0, missing));
+  const rate = speed > 0.95 && speed < 0.965 ? 23.976 / 25 : 1;
+  const early = Math.min(Math.max(0, measured * rate - duration), 30, start * rate);
+  return { start: start * rate - early, end: end * rate - early };
 }
 
 /** The first usable opening in an answer. One without a start begins with the video. */
 export function readIntro(answer: unknown, duration: number): Intro | undefined {
-  const list = (answer as { intro?: unknown } | null)?.intro;
-  const fit = fitter(Number((answer as { group_duration_ms?: unknown } | null)?.group_duration_ms) / 1000, duration);
-  if (!Array.isArray(list) || !fit) return undefined;
+  const { intro: list, group_duration_ms } = (answer ?? {}) as { intro?: unknown; group_duration_ms?: unknown };
+  const measured = Number(group_duration_ms) / 1000;
+  if (!Array.isArray(list)) return undefined;
   return list
-    .map((part) => ({ start: fit(Number(part?.start_ms ?? 0) / 1000), end: fit(Number(part?.end_ms) / 1000) }))
+    .map((part) => ({ start: Number(part?.start_ms ?? 0) / 1000, end: Number(part?.end_ms) / 1000 }))
+    .map((intro) => fit(intro, measured, duration))
     .find(({ start, end }) => start >= 0 && end - start >= 5 && end < duration);
 }
 

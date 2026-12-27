@@ -312,6 +312,11 @@ class LogicTest {
         for (json in listOf("{}", "[]", """{"intro":[]}""", """{"intro":[{"start_ms":null,"end_ms":null}]}""", """{"intro":[{"start_ms":0,"end_ms":9000000}]}""")) {
             assertNull(read(json), json)
         }
+        // A shorter copy lost its beginning; however different the copies are, a known intro keeps its button.
+        fun fitted(duration: Double) = readIntro(Json.parseToJsonElement("""{"group_duration_ms":2900000,"intro":[{"start_ms":300000,"end_ms":330000}]}"""), duration)
+        assertEquals(Intro(285.0, 315.0), fitted(2885.0))
+        assertEquals(Intro(270.0, 300.0), fitted(2700.0))
+        assertEquals(Intro(300.0, 330.0), fitted(3100.0))
         assertTrue(introUrl("1396", Episode("e", "E", 1, 2, "u"), 2880.0).endsWith("tmdb_id=1396&season=1&episode=2&duration_ms=2880000"))
         assertTrue(introUrl("27205", null, 8880.0).endsWith("tmdb_id=27205&duration_ms=8880000"))
     }

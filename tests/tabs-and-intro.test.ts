@@ -105,12 +105,18 @@ describe('trailers and intros', () => {
   });
 
   it('fits an intro to a copy of another length', () => {
-    const read = (duration: number) => readIntro({ group_duration_ms: 2900000, intro: [{ start_ms: 300000, end_ms: 330000 }] }, duration);
+    const read = (duration: number, start = 300) =>
+      readIntro({ group_duration_ms: 2900000, intro: [{ start_ms: start * 1000, end_ms: (start + 30) * 1000 }] }, duration);
     expect(read(2900)).toEqual({ start: 300, end: 330 });
     expect(read(2885)).toEqual({ start: 285, end: 315 });
     expect(read(2910)).toEqual({ start: 300, end: 330 });
-    expect(read(2784)!.start).toBeCloseTo(288);
-    expect(read(2700)).toBeUndefined();
+    // European speed.
+    expect(read(2781)!.start).toBeCloseTo(287.5, 1);
+    // However different the copies are, a known intro keeps its button and its length.
+    expect(read(2700)).toEqual({ start: 270, end: 300 });
+    expect(read(3100)).toEqual({ start: 300, end: 330 });
+    expect(read(2700, 0)).toEqual({ start: 0, end: 30 });
+    expect(read(2700, 6)).toEqual({ start: 0, end: 30 });
   });
 
   it('uses an intro only when it makes sense', () => {
