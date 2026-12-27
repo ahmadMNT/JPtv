@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JPtv test page</title>
+<!-- Opens the whole app with the demo playlist already added. Open http://[::1]:5173/design/test.html while `npm run dev` is running. -->
+</head>
+<body>
+<script>
+  // The browser keeps [::1] and localhost apart, so your own playlists on localhost are never touched.
+  if (location.hostname === 'localhost') location.hostname = '[::1]';
+  else {
+    const KEY = 'lumo.v1';
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null') || { homeRecent: ['series'], perSource: {} };
+    // Settings, favorites and what was watched stay from the last time.
+    if (!(saved.sources || []).some((source) => source.id === saved.activeId)) {
+      saved.sources = [{ id: 'x', type: 'xtream', name: 'Demo', server: location.origin + '/mock', username: 'demo', password: 'demo' }];
+      saved.activeId = 'x';
+      localStorage.setItem(KEY, JSON.stringify(saved));
+    }
+    location.replace('/index.html');
+  }
+</script>
+</body>
+</html>

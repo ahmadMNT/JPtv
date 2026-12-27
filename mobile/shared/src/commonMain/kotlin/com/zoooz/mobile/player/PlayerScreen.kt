@@ -222,14 +222,15 @@ fun PlayerScreen(app: AppState, start: Screen.Playing) {
     var intro by remember(item.id, episode?.id) { mutableStateOf<Intro?>(null) }
     LaunchedEffect(item.id, episode?.id, state.duration > 0) {
         if (item.kind == Kind.LIVE || state.duration <= 0 || !app.data.skipIntro) return@LaunchedEffect
-        val tmdb = try {
-            app.library().details(item).tmdb
+        // Without the provider's details, the name may still be enough.
+        val details = try {
+            app.library().details(item)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             null
         }
-        if (tmdb != null) intro = findIntro(tmdb, episode, state.duration)
+        intro = findIntro(item.name, item.year ?: details?.year, details?.tmdb, episode, state.duration)
     }
 
     fun closeBrowsing() {

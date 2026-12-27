@@ -24,7 +24,7 @@ import { useNowPlaying } from '../remote/nowPlaying';
 import { useRouter } from '../router';
 import { SKIP_CHOICES, isFavorite, resumePosition } from '../store/data';
 import { addLatest, getData, saveProgress, setData, setLastEpisode, sourceData, useData } from '../store/store';
-import type { Episode, Item } from '../types';
+import type { Details, Episode, Item } from '../types';
 import { favorite } from '../ui/Cards';
 import { activeLibrary, keepInView } from '../ui/common';
 import { EpisodePanel } from '../ui/EpisodePanel';
@@ -157,7 +157,11 @@ export function Player({ item: first, queue, episode: firstEpisode, episodes, ac
     if (live || !known || !data.skipIntro) return;
     let stopped = false;
     activeLibrary().details(item)
-      .then(({ tmdb }) => tmdb ? findIntro({ tmdb, season: episode?.season, episode: episode?.number, duration }) : undefined)
+      // Without the provider's details, the name may still be enough.
+      .catch((): Details => ({}))
+      .then(({ tmdb, year }) => findIntro({
+        name: item.name, year: item.year ?? year, tmdb, season: episode?.season, episode: episode?.number, duration,
+      }))
       .then((found) => !stopped && found && setIntro({ ...found, id: progressId }), () => {});
     return () => {
       stopped = true;

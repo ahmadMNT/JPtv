@@ -23,6 +23,8 @@
 <form></form>
 <main><iframe title="JPtv"></iframe></main>
 <script>
+  // The browser keeps [::1] and localhost apart, so your own playlists on localhost are never touched.
+  if (location.hostname === 'localhost') location.hostname = '[::1]';
   const KEY = 'lumo.v1';
   const CHOICES = {
     theme: [['classic', 'Classic'], ['onyx', 'Onyx'], ['cinema', 'Cinema'], ['violet', 'Violet'], ['aurora', 'Aurora']],

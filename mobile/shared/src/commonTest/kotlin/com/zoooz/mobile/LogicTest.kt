@@ -33,7 +33,9 @@ import com.zoooz.mobile.data.parseAddress
 import com.zoooz.mobile.data.parsePairLink
 import com.zoooz.mobile.data.parseM3u
 import com.zoooz.mobile.data.parseLogin
+import com.zoooz.mobile.data.pickShow
 import com.zoooz.mobile.data.readIntro
+import com.zoooz.mobile.data.searchNames
 import com.zoooz.mobile.data.removeSource
 import com.zoooz.mobile.data.replaceSource
 import com.zoooz.mobile.data.resumePosition
@@ -302,6 +304,22 @@ class LogicTest {
         assertEquals("27205", details("""{"tmdb_id":27205}""").tmdb)
         assertEquals("1396", details("""{"tmdb":"1396"}""").tmdb)
         assertNull(details("""{"tmdb_id":""}""").tmdb)
+        assertEquals("1396", details("""{"tmdb_id":"","tmdb":"1396"}""").tmdb)
+    }
+
+    @Test
+    fun aSeriesIsFoundByNameOnlyWhenItIsSure() {
+        assertEquals(listOf("EN - Friends", "Friends"), searchNames("EN - Friends (1994) [4K]"))
+        assertEquals(listOf("Bab Al-Hara"), searchNames("|AR| Bab Al-Hara"))
+        fun show(name: String, year: Int, id: Int) = """{"show":{"name":"$name","premiered":"$year-01-01","externals":{"thetvdb":$id}}}"""
+        fun pick(name: String, year: Int?, vararg shows: String) = pickShow(Json.parseToJsonElement(shows.joinToString(",", "[", "]")), name, year)
+        val friends = arrayOf(show("Friends", 1994, 1), show("Friends", 2002, 2))
+        assertEquals("1", pick("Friends", 1995, *friends))
+        assertNull(pick("Friends", null, *friends))
+        assertEquals("4", pick("Kurulus Osman", null, show("Kuruluş: Osman", 2019, 4)))
+        assertEquals("5", pick("Cesky Pribeh zryzuts", null, show("Český Příběh źřýżüţś", 2019, 5)))
+        assertEquals("7", pick("Money Heist", 2017, show("La Casa de Papel", 2017, 7), show("Berlin", 2023, 8)))
+        assertNull(pick("Money Heist", null, show("Something Else", 2017, 9)))
     }
 
     @Test
@@ -312,8 +330,8 @@ class LogicTest {
         for (json in listOf("{}", "[]", """{"intro":[]}""", """{"intro":[{"start_ms":null,"end_ms":null}]}""", """{"intro":[{"start_ms":0,"end_ms":9000000}]}""")) {
             assertNull(read(json), json)
         }
-        assertTrue(introUrl("1396", Episode("e", "E", 1, 2, "u"), 2880.0).endsWith("tmdb_id=1396&season=1&episode=2&duration_ms=2880000"))
-        assertTrue(introUrl("27205", null, 8880.0).endsWith("tmdb_id=27205&duration_ms=8880000"))
+        assertTrue(introUrl("tmdb_id=1396", Episode("e", "E", 1, 2, "u"), 2880.0).endsWith("tmdb_id=1396&season=1&episode=2&duration_ms=2880000"))
+        assertTrue(introUrl("tmdb_id=27205", null, 8880.0).endsWith("tmdb_id=27205&duration_ms=8880000"))
     }
 
     @Test

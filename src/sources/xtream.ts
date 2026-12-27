@@ -143,7 +143,8 @@ export async function loadDetails(account: XtreamAccount, item: Item, getJson: G
     backdrop: firstImage(info.backdrop_path),
     image: text(info.movie_image ?? info.cover),
     trailer: youtubeId(info.youtube_trailer ?? info.trailer),
-    tmdb: text(info.tmdb_id ?? info.tmdb)?.match(/^\d+$/)?.[0],
+    // Some send both, with one of them empty.
+    tmdb: [info.tmdb_id, info.tmdb].map((id) => text(id)?.match(/^\d+$/)?.[0]).find((id) => id),
     cast: text(info.cast ?? info.actors),
     director: text(info.director),
     country: text(info.country),

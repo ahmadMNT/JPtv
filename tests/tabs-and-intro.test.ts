@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import webtab from '../mobile/shared/src/commonMain/composeResources/files/webtab.js?raw';
-import { introUrl, readIntro } from '../src/player/intro';
+import { introUrl, pickShow, readIntro, searchNames } from '../src/player/intro';
 import { openTab, type Entry, type Route } from '../src/router';
 import { loadDetails } from '../src/sources/xtream';
 import { customTabs, webAddress } from '../src/store/data';
@@ -97,11 +97,36 @@ describe('trailers and intros', () => {
     expect((await details({ tmdb_id: 27205 })).tmdb).toBe('27205');
     expect((await details({ tmdb: '1396' })).tmdb).toBe('1396');
     expect((await details({ tmdb_id: '' })).tmdb).toBeUndefined();
+    expect((await details({ tmdb_id: '', tmdb: '1396' })).tmdb).toBe('1396');
+    expect((await details({ tmdb_id: '0', tmdb: 1396 })).tmdb).toBe('1396');
   });
 
   it('asks for an episode by its season and number, for a movie by its length', () => {
     expect(introUrl({ tmdb: '1396', season: 1, episode: 2, duration: 2880 })).toMatch(/tmdb_id=1396&season=1&episode=2&duration_ms=2880000$/);
     expect(introUrl({ tmdb: '27205', duration: 8880.4 })).toMatch(/tmdb_id=27205&duration_ms=8880400$/);
+  });
+
+  it('searches a series by its name without the provider\'s tags', () => {
+    expect(searchNames('EN - Friends (1994) [4K]')).toEqual(['EN - Friends', 'Friends']);
+    expect(searchNames('|AR| Bab Al-Hara')).toEqual(['Bab Al-Hara']);
+    expect(searchNames('NCIS: Los Angeles')[0]).toBe('NCIS: Los Angeles');
+    expect(searchNames('Breaking Bad UHD')).toEqual(['Breaking Bad']);
+  });
+
+  it('picks a show only when it is sure which one', () => {
+    const show = (name: string, year: number, thetvdb: number | null) => ({ show: { name, premiered: `${year}-01-01`, externals: { thetvdb } } });
+    const friends = [show('Friends', 1994, 1), show('Friends', 2002, 2), show('Friends', 1979, 3)];
+    expect(pickShow(friends, 'Friends', '1994')).toBe('1');
+    expect(pickShow(friends, 'Friends', '1995')).toBe('1');
+    expect(pickShow(friends, 'Friends')).toBeUndefined();
+    expect(pickShow(friends, 'Friends', '2015')).toBeUndefined();
+    expect(pickShow([show('Kuruluş: Osman', 2019, 4)], 'Kurulus Osman')).toBe('4');
+    // The year of its newest season.
+    expect(pickShow([show('Breaking Bad', 2008, 5), show('Talking Bad', 2013, 6)], 'Breaking Bad', '2013')).toBe('5');
+    expect(pickShow([show('La Casa de Papel', 2017, 7), show('Berlin', 2023, 8)], 'Money Heist', '2017')).toBe('7');
+    expect(pickShow([show('Something Else', 2017, 9)], 'Money Heist')).toBeUndefined();
+    expect(pickShow([show('Dark', 2017, null)], 'Dark', '2017')).toBeUndefined();
+    expect(pickShow({}, 'Dark')).toBeUndefined();
   });
 
   it('uses an intro only when it makes sense', () => {

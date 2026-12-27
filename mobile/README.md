@@ -24,7 +24,7 @@ The **YouTube** tab is YouTube's own website with its ads taken out. The script 
 
 **Your own tabs** in Settings adds up to three websites to the tabs. They open inside the app with pop-ups and known ad servers blocked (`webtab.js` and `adhosts.txt`, beside `youtube.js` and also shared with the TV app).
 
-**Trailer** appears on Home and on a title's page when the provider sends one, and plays on YouTube inside the app. **Skip intro** appears in the player when [TheIntroDB](https://theintrodb.org) knows where the intro is. That site gets the title's TMDB number, the episode and its length; turn it off in Settings, **Skip intro button**.
+**Trailer** appears on Home and on a title's page when the provider sends one, and plays on YouTube inside the app. **Skip intro** appears in the player when [TheIntroDB](https://theintrodb.org) knows where the intro is. That site gets the title's TMDB number, the episode and its length. When the provider sends no number for a series, its name goes to [TVmaze](https://www.tvmaze.com) to find one. Turn it off in Settings, **Skip intro button**.
 
 ## TV remote
 

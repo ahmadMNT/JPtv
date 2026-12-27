@@ -71,13 +71,16 @@ npm run dev
 Open http://localhost:5173. Arrows move, Enter is OK, Backspace is Back.
 To try it without a subscription, add an Xtream login with server `localhost:5173/mock`, username `demo`, password `demo`.
 
-To see every theme and color with demo data, keep that running and open the preview page, [design/themes.html](design/themes.html), at:
+### Preview and test pages
 
-```
-http://[::1]:5173/design/themes.html
-```
+On a Mac, double-click **Preview JPtv.command**. It opens both pages in the browser, with a demo playlist ready. By hand, keep `npm run dev` running and open:
 
-The buttons at the top switch the theme, color, dark or light, language, page, item shape and title position. It uses the real app, so it always shows the current look. Open it at this address rather than `localhost`: the browser keeps the two apart, so the demo playlist doesn't replace your own.
+| Page | Address | What it's for |
+|---|---|---|
+| [Theme preview](design/themes.html) | `http://[::1]:5173/design/themes.html` | Buttons switch the theme, color, dark or light, language, page, item shape and title position |
+| [Test page](design/test.html) | `http://[::1]:5173/design/test.html` | The whole app, used with the keyboard like a remote |
+
+Both run the real app, so they always show the current code. They keep their data apart from `localhost:5173`, so your own playlists there stay as they are.
 
 ## Install on an LG TV
 
@@ -165,7 +168,7 @@ That certificate only works on your own TVs. Giving the app to other people mean
 | `src/player` | Choosing how to play a stream, skipping |
 | `src/remote` | What a phone can ask the TV to do |
 | `src/screens` | One file per screen |
-| `src/player/intro.ts` | Finds where an intro is, on [TheIntroDB](https://theintrodb.org). It sends the title's TMDB number, the episode and its length, so it needs a provider that sends TMDB numbers |
+| `src/player/intro.ts` | Finds where an intro is, on [TheIntroDB](https://theintrodb.org). It sends the title's TMDB number, the episode and its length. For a series whose provider sends no number, it finds one by name and year on [TVmaze](https://www.tvmaze.com) |
 | `src/platform` | What differs between TVs: remote buttons, closing the app |
 | `webos` | LG app manifest and icons |
 | `webos-service` | The small LG service that listens for the phone |

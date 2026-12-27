@@ -51,7 +51,7 @@ enum class Word(private val en: String, private val ar: String) {
     NEXT_EPISODE("Next episode", "الحلقة التالية"),
     SKIP_INTRO("Skip intro", "تخطي المقدمة"),
     SKIP_INTRO_BUTTON("Skip intro button", "زر تخطي المقدمة"),
-    SKIP_INTRO_HELP("Looks titles up on theintrodb.org. Appears only when the intro is known", "يبحث عن العنوان في theintrodb.org. يظهر فقط عندما تكون المقدمة معروفة"),
+    SKIP_INTRO_HELP("Looks titles up on theintrodb.org and tvmaze.com. Appears only when the intro is known", "يبحث عن العنوان في theintrodb.org و tvmaze.com. يظهر فقط عندما تكون المقدمة معروفة"),
     TRAILER("Trailer", "الإعلان"),
     NEW_EPISODES("New episodes", "حلقات جديدة"),
     CAST("Cast", "طاقم التمثيل"),

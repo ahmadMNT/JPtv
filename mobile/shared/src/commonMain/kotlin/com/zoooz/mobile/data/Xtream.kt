@@ -198,7 +198,8 @@ suspend fun loadDetails(source: Source, item: Item, getJson: GetJson): Details {
         backdrop = info["backdrop_path"].firstImage(),
         image = (info["movie_image"] ?: info["cover"]).text(),
         trailer = (info["youtube_trailer"] ?: info["trailer"]).youtubeId(),
-        tmdb = (info["tmdb_id"] ?: info["tmdb"]).text()?.takeIf { id -> id.all { it.isDigit() } },
+        // Some send both, with one of them empty.
+        tmdb = listOf("tmdb_id", "tmdb").firstNotNullOfOrNull { field -> info[field].text()?.takeIf { id -> id.all { it.isDigit() } } },
         cast = (info["cast"] ?: info["actors"]).text(),
         director = info["director"].text(),
         country = info["country"].text(),
