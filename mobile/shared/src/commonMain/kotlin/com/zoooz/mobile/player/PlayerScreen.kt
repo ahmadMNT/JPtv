@@ -591,7 +591,7 @@ private fun BoxScope.EpisodePanel(app: AppState, episodes: List<Episode>, curren
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose),
     )
     val seasons = episodes.map { it.season }.distinct()
-    Column(Modifier.align(Alignment.CenterEnd).width(360.dp).fillMaxHeight().safeDrawingPadding()) {
+    Column(Modifier.align(Alignment.CenterEnd).width(430.dp).fillMaxHeight().safeDrawingPadding()) {
         // With a single season there is nothing to choose.
         if (seasons.size > 1) LazyRow(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),

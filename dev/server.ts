@@ -24,6 +24,13 @@ const MOVIES = [
 ];
 const SHOWS = ['Northern Line', 'House of Cedar', 'Deep Current', 'Red Valley', 'Night Shift', 'The Cartographers'];
 
+/** As many providers name episodes: the series and number first. For House of Cedar. */
+const LONG_NAMES = [
+  'House of Cedar - S01E01 - The Morning the River Forgot Its Name', 'House of Cedar - S01E02 - Salt', 'House of Cedar - S01E03 - A Letter for Nobody in Particular',
+  'House of Cedar - S01E04 - Everything We Carried Across the Mountain and Everything We Had to Leave Behind There', 'House of Cedar - S01E05 - Rain',
+  'بيت الأرز - S01E06 - الحلقة السادسة: الطريق الطويل إلى المدينة القديمة قبل حلول الشتاء',
+];
+
 /** An HSL color written as #rrggbb: the iPhone's SVG reader doesn't understand hsl(). */
 function color(h: number, s: number, l: number) {
   const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
@@ -101,7 +108,7 @@ function api(params: URLSearchParams, base: string): unknown {
       const i = Number(params.get('series_id')) - 500;
       const season = (s: number) =>
         [1, 2, 3, 4, 5, 6].map((e) => ({
-          id: `${500 + i}${s}${e}`, episode_num: e, season: s, title: `Chapter ${e}`, container_extension: 'm3u8',
+          id: `${500 + i}${s}${e}`, episode_num: e, season: s, title: i === 1 ? LONG_NAMES[e - 1] : `Chapter ${e}`, container_extension: 'm3u8',
           info: { movie_image: art(i + 30 + e) },
         }));
       return { info: { ...info(SHOWS[i] ?? 'This series'), cover: art(i + 30), backdrop_path: wide(i + 30) }, episodes: { '1': season(1), '2': season(2) } };

@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -246,7 +245,7 @@ private fun EpisodesHeading(modifier: Modifier) {
     }
 }
 
-/** An episode as a picture with its name below. */
+/** An episode as a picture with its whole name below. */
 @Composable
 fun EpisodeCard(episode: Episode, fallbackImage: String?, saved: SourceData, current: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = LocalPalette.current
@@ -266,7 +265,7 @@ fun EpisodeCard(episode: Episode, fallbackImage: String?, saved: SourceData, cur
         Text(
             if (cards) title else "${episode.number}. $title",
             Modifier.padding(top = if (cards) 0.dp else 6.dp),
-            color = colors.text, fontSize = 13.5.sp * scale, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = colors.text, fontSize = 13.5.sp * scale, lineHeight = 17.sp * scale, fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -294,16 +293,15 @@ fun EpisodeRow(episode: Episode, saved: SourceData, current: Boolean, fallbackIm
         if (look == Look.CARDS) {
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(t(Word.EPISODE_NUMBER, "n" to episode.number), color = colors.muted, fontSize = 12.sp)
-                Text(episode.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(episode.title, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
             }
         } else Text(
             "${episode.number} · ${episode.title}",
             Modifier.weight(1f).padding(start = 12.dp),
             color = if (current) colors.accent else colors.text,
             fontSize = 14.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

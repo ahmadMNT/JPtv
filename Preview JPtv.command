@@ -2,7 +2,7 @@
 # Double-click to open the theme preview and the test page in the browser, both with demo data.
 cd "${0:A:h}" && source scripts/install-common.zsh || exit 1
 
-SITE="http://[::1]:5173"
+SITE="http://127.0.0.1:5173"
 answers() { curl -gsf -m 3 "$SITE/design/$1.html" 2>/dev/null | grep -q "<title>JPtv" }
 show() {
   open "$SITE/design/themes.html"

@@ -191,7 +191,7 @@ private fun EpisodeStrip(controls: PlayerControls) {
         val list = remember(season) { LazyListState(shown.indexOfFirst { it.id == controls.episode?.id }.coerceAtLeast(0)) }
         LazyRow(Modifier.padding(top = 8.dp), list, PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(shown, key = { it.id }) { episode ->
-                EpisodeCard(episode, controls.item.image, controls.saved, current = episode.id == controls.episode?.id, modifier = Modifier.width(142.dp)) { controls.onEpisode(episode) }
+                EpisodeCard(episode, controls.item.image, controls.saved, current = episode.id == controls.episode?.id, modifier = Modifier.width(190.dp)) { controls.onEpisode(episode) }
             }
         }
     }
@@ -263,7 +263,7 @@ internal fun BoxScope.CardControls(controls: PlayerControls) {
     }
     val card = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 64.dp, bottom = 68.dp, end = 16.dp)
         .clip(RoundedCornerShape(20.dp)).background(LocalPalette.current.panel).keepsTouches()
-    if (controls.browsing) EpisodeListCard(controls, card.width(370.dp).fillMaxHeight())
+    if (controls.browsing) EpisodeListCard(controls, card.width(440.dp).fillMaxHeight())
     if (controls.choosing != null) TrackCard(controls, card)
 }
 

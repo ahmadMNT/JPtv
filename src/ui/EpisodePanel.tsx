@@ -1,5 +1,5 @@
 /** Side menu in the player: pick a season, then an episode. */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, episodeTitle } from '../i18n';
 import { focusDefault } from '../nav/focus';
 import { useImage } from '../platform/imageCache';
@@ -7,8 +7,9 @@ import type { TextSize } from '../player/subtitleStyle';
 import type { SourceData } from '../store/data';
 import type { Episode } from '../types';
 import { Picture } from './Cards';
-import { EpisodeCard, episodeLabel } from './EpisodeCard';
+import { EpisodeCard, episodeLabel, episodeName } from './EpisodeCard';
 import { Focusable } from './Focusable';
+import { linesFor } from './lines';
 import { Shelf } from './Shelf';
 import { titleScale } from './sizes';
 import type { Theme } from './theme';
@@ -66,6 +67,9 @@ function EpisodeSheet({ title, fallbackImage, episodes, current, saved, onPick, 
     return () => clearTimeout(timer);
   }, []);
   const scale = titleScale(titleSize);
+  const shown = useMemo(() => episodes.filter((e) => e.season === season), [episodes, season]);
+  /** Names are shown whole, so all cards make room for the longest one. */
+  const lines = useMemo(() => linesFor(shown.map((e) => episodeName(e, look)), 328, 24 * scale, 600), [shown, look, scale]);
   const seasonWidth = Math.round(40 + 136 * scale);
   return (
     <div ref={root} class="episode-layer sheet" data-modal
@@ -82,10 +86,10 @@ function EpisodeSheet({ title, fallbackImage, episodes, current, saved, onPick, 
               {t('season', { n: s })}
             </Focusable>
           )} />}
-        <Shelf key={season} zone="panel-episodes" items={episodes.filter((e) => e.season === season)} keyOf={(e) => e.id} startAt={current.id}
-          cellWidth={328} cellHeight={184 + episodeLabel(look, titleSize)} gap={28} visible={5}
+        <Shelf key={season} zone="panel-episodes" items={shown} keyOf={(e) => e.id} startAt={current.id}
+          cellWidth={328} cellHeight={184 + episodeLabel(look, titleSize, lines)} gap={28} visible={5}
           render={(episode) => (
-            <EpisodeCard episode={episode} title={title} fallbackImage={fallbackImage} saved={saved} look={look} titleSize={titleSize}
+            <EpisodeCard episode={episode} title={title} fallbackImage={fallbackImage} saved={saved} look={look} titleSize={titleSize} lines={lines}
               current={episode.id === current.id} onClick={() => onPick(episode)} />
           )} />
       </div>
@@ -103,6 +107,12 @@ function EpisodeList(props: Props) {
   const [season, setSeason] = useState(current.season);
   const [openedAt] = useState(() => Date.now());
   const seasons = episodes.map((e) => e.season).filter((s, i, all) => all.indexOf(s) === i);
+  const shown = useMemo(() => episodes.filter((e) => e.season === season), [episodes, season]);
+  /** Names are shown whole, so all rows are as tall as the longest one needs. The widths are what the row leaves for it. */
+  const lines = useMemo(() => linesFor(shown.map((e) => episodeTitle(e.title)), cards ? 540 : 480, 26, cards ? 600 : 500), [shown, cards]);
+  const rowHeight = cards ? Math.max(122, 46 + 34 * lines) : Math.max(128, 24 + 34 * lines);
+  const gap = cards ? 10 : 14;
+  const room = !cards ? 852 : seasons.length > 1 ? 570 : 680;
 
   return (
     // This layer covers the whole player; clicking it closes the menu.
@@ -125,14 +135,14 @@ function EpisodeList(props: Props) {
       <VirtualGrid
         key={season}
         zone="panel-episodes"
-        items={episodes.filter((e) => e.season === season)}
+        items={shown}
         keyOf={(e) => e.id}
         columns={1}
-        cellWidth={cards ? 640 : 580}
-        cellHeight={cards ? 122 : 128}
-        gapY={cards ? 10 : 14}
-        rows={!cards ? 6 : seasons.length > 1 ? 4 : 5}
-        height={!cards ? undefined : seasons.length > 1 ? 570 : 680}
+        cellWidth={cards ? 800 : 820}
+        cellHeight={rowHeight}
+        gapY={gap}
+        rows={Math.floor((room + gap) / (rowHeight + gap))}
+        height={room}
         // Opens with the episode that is playing in view and selected.
         focusRequest={season === current.season ? { key: current.id, at: openedAt } : null}
         render={(episode) => {

@@ -49,7 +49,8 @@ export default defineConfig(({ mode }) => {
     base: './',
     publicDir: target.publicDir,
     plugins: [preact(), classicScript(), youtubeScript(target.youtube), devServer()],
-    server: { port: 5173, strictPort: true },
+    // Always this address: left alone it is sometimes [::1] instead, and the preview pages need to know.
+    server: { host: '127.0.0.1', port: 5173, strictPort: true },
     build: {
       outDir: target.outDir,
       emptyOutDir: true,

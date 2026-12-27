@@ -300,7 +300,7 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 .blur-art, .blur-frame { position: absolute; top: -6%; left: -6%; width: 112%; height: 112%; filter: blur(34px); }
 .blur-art { background-size: cover; background-position: center; }
 .blur-tint { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .42); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
-.episode-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 660px; padding: 50px 20px 0; animation: slide-from-right .28s ease-out; }
+.episode-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 900px; padding: 50px 20px 0; animation: slide-from-right .28s ease-out; }
 .osd.covered { visibility: hidden; }
 .episode-layer.left .episode-panel { right: auto; left: 0; animation-name: slide-from-left; }
 @keyframes fade-in { from { opacity: 0; } }
@@ -308,12 +308,13 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 @keyframes slide-from-left { from { transform: translateX(-100%); } }
 .episode-panel h2 { padding: 0 20px; margin-bottom: 20px; font-size: 38px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-seasons { max-height: calc(60px + 88px * var(--title-scale, 1)); overflow: hidden; padding: 4px 20px 0; }
-.episode-row { display: flex; align-items: center; position: relative; width: 100%; height: 100%; padding: 0 22px 0 10px; border-radius: 20px; font-size: 28px; }
+.episode-row { display: flex; align-items: center; position: relative; width: 100%; height: 100%; padding: 0 22px 0 10px; border-radius: 20px; font-size: 26px; line-height: 34px; }
 .episode-image { position: relative; flex: 0 0 180px; height: 102px; border-radius: 12px; overflow: hidden; }
 .episode-image .picture.blank { font-size: 32px; }
 .episode-image .progress { left: 8px; right: 8px; }
 .episode-row b { min-width: 40px; margin: 0 4px 0 20px; color: var(--g1); }
-.episode-row span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
+/* Names are shown whole. EpisodePanel.tsx makes the rows tall enough, up to six lines. */
+.episode-row span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; overflow-wrap: break-word; unicode-bidi: plaintext; }
 .episode-row small { margin: 0 10px; color: var(--g1); }
 .episode-row.chosen { background: rgba(var(--tint-rgb), .13); }
 .panel-seasons .chip { border-color: transparent; }

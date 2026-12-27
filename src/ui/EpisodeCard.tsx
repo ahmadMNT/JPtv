@@ -9,11 +9,15 @@ import { PlayIcon } from './icons';
 import { titleScale } from './sizes';
 import type { Theme } from './theme';
 
-/** The room for the words: one line, or in `cards` the episode's number above its name. */
-export const episodeLabel = (look: Theme['look'], titleSize: TextSize) =>
-  Math.ceil((look === 'cards' ? 56 : 31) * titleScale(titleSize)) + 16;
+/** The room for the words: the name in one line or more, in `cards` with the episode's number above it. */
+export const episodeLabel = (look: Theme['look'], titleSize: TextSize, lines = 1) =>
+  Math.ceil(((look === 'cards' ? 25 : 0) + 31 * lines) * titleScale(titleSize)) + 16;
 
-export function EpisodeCard({ episode, title, fallbackImage, saved, look, titleSize, current, onClick }: {
+/** An episode's name as its card shows it. */
+export const episodeName = (episode: Episode, look: Theme['look']) =>
+  look === 'cards' ? episodeTitle(episode.title) : `${episode.number}. ${episodeTitle(episode.title)}`;
+
+export function EpisodeCard({ episode, title, fallbackImage, saved, look, titleSize, lines = 1, current, onClick }: {
   episode: Episode;
   /** The series. */
   title: string;
@@ -21,23 +25,25 @@ export function EpisodeCard({ episode, title, fallbackImage, saved, look, titleS
   saved: SourceData;
   look: Theme['look'];
   titleSize: TextSize;
+  /** The name may take this many. */
+  lines?: number;
   current?: boolean;
   onClick: () => void;
 }) {
   const progress = saved.progress[episode.id];
-  const name = episodeTitle(episode.title);
+  const label = episodeLabel(look, titleSize, lines);
   return (
     <Focusable class="episode-card" current={current} autoFocus={current} onClick={onClick}>
-      <div class="card-image" style={{ bottom: `${episodeLabel(look, titleSize)}px` }}>
+      <div class="card-image" style={{ bottom: `${label}px` }}>
         <Picture src={episode.image ?? fallbackImage} name={title} />
         {look === 'sheet' && <span class="play-mark"><PlayIcon /></span>}
         {progress && progress.duration > 0 && (
           <div class="progress"><i style={{ width: `${Math.min(100, (progress.position / progress.duration) * 100)}%` }} /></div>
         )}
       </div>
-      <div class="episode-name" style={{ height: `${episodeLabel(look, titleSize)}px` }}>
+      <div class={lines > 1 ? 'episode-name whole' : 'episode-name'} style={{ height: `${label}px` }}>
         {look === 'cards' && <small>{t('episodeNumber', { n: episode.number })}</small>}
-        <span>{look === 'cards' ? name : `${episode.number}. ${name}`}</span>
+        <span>{episodeName(episode, look)}</span>
       </div>
     </Focusable>
   );
