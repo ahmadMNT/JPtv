@@ -247,7 +247,7 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 .subtitle-preview span { position: absolute; left: 20px; right: 20px; text-align: center; font-weight: 600; text-shadow: 0 2px 4px #000, 0 0 2px #000; }
 .size-sample { position: absolute; left: 1300px; top: 20px; }
 /* Leaves room for the sample card. */
-.settings-panel.display h3, .settings-panel.display .chips { max-width: calc(1060px - 210px * var(--settings-scale, 1)); }
+.settings-panel.for-display h3, .settings-panel.for-display .chips { max-width: calc(1060px - 210px * var(--settings-scale, 1)); }
 .settings h3 { margin: 12px 0 12px; font-size: calc(29px * var(--settings-scale, 1)); line-height: 1.35; }
 .settings-panel .chip { height: calc(16px + 44px * var(--settings-scale, 1)); font-size: calc(25px * var(--settings-scale, 1)); }
 .settings h3 small { margin-left: 14px; font-size: calc(22px * var(--settings-scale, 1)); font-weight: 400; color: var(--muted); }
@@ -272,7 +272,7 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 .custom-tab p { flex: 1; min-width: 0; margin: 0 20px 0 4px; font-size: calc(25px * var(--settings-scale, 1)); }
 .custom-tab small { display: block; margin-top: 2px; font-size: .8em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .custom-tab .chip, #stage[dir="rtl"] .custom-tab .chip { margin: 0; }
-.settings-panel.display .field { max-width: 820px; }
+.settings-panel.for-display .field { max-width: 820px; }
 .error { margin-top: 6px; font-size: 26px; color: #ff9d94; }
 
 /* ---------- messages ---------- */

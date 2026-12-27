@@ -77,8 +77,10 @@ On a Mac, double-click **Preview JPtv.command**. It opens both pages in the brow
 
 | Page | Address | What it's for |
 |---|---|---|
-| [Theme preview](design/themes.html) | `http://[::1]:5173/design/themes.html` | Buttons switch the theme, color, dark or light, language, page, item shape and title position |
+| [Theme preview](design/themes.html) | `http://[::1]:5173/design/themes.html` | Every theme and color, every setting and every page of the app, including the title pages, the player and first start. New themes and colors appear by themselves |
 | [Test page](design/test.html) | `http://[::1]:5173/design/test.html` | The whole app, used with the keyboard like a remote |
+
+To see **Skip intro**, play the movie Desert Crown or episode 1 of the series Northern Line: the button is there from the start.
 
 Both run the real app, so they always show the current code. They keep their data apart from `localhost:5173`, so your own playlists there stay as they are.
 

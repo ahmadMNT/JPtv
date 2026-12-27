@@ -2,87 +2,270 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>JPtv themes</title>
-<!-- Tries the app in every theme and color, with demo data. Open http://[::1]:5173/design/themes.html while `npm run dev` is running. -->
+<title>JPtv themes and settings</title>
+<!--
+  Tries the app in every theme, with every setting and on every page, with demo data.
+  Open http://[::1]:5173/design/themes.html while `npm run dev` is running, or double-click "Preview JPtv.command".
+  Themes, colors and sizes are read from the app's own code, so new ones appear here by themselves.
+-->
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; }
-  body { display: flex; flex-direction: column; background: #d9d9d9; color: #111; font: 14px/1.3 system-ui, sans-serif; }
-  form { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 14px; background: #fff; border-bottom: 1px solid #bbb; }
-  fieldset { display: flex; border: 0; padding: 0; }
-  label { cursor: pointer; }
-  input { position: absolute; opacity: 0; }
-  label span { display: block; padding: 6px 12px; border: 1px solid #999; margin-left: -1px; }
-  input:checked + span { background: #111; color: #fff; border-color: #111; }
-  input:focus-visible + span { outline: 3px solid #2b6fff; outline-offset: 1px; }
-  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px; }
-  iframe { border: 0; background: #000; width: min(100%, calc((100vh - 120px) * 16 / 9)); aspect-ratio: 16 / 9; }
+  body { display: flex; background: #d9d9d9; color: #111; font: 13px/1.35 system-ui, sans-serif; }
+  aside { flex: 0 0 292px; overflow-y: auto; padding: 14px 14px 24px; background: #fff; border-right: 1px solid #bbb; }
+  h1 { font-size: 16px; }
+  aside > p { margin: 4px 0 10px; color: #555; }
+  h2 { margin: 18px 0 6px; padding-top: 12px; border-top: 1px solid #ddd; font-size: 13px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
+  .row > span { flex: 0 0 104px; }
+  select { flex: 1; min-width: 0; padding: 4px 6px; font: inherit; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  button { padding: 5px 10px; border: 1px solid #999; border-radius: 4px; background: #fff; color: #111; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #111; border-color: #111; color: #fff; }
+  button:focus-visible, select:focus-visible { outline: 3px solid #2b6fff; outline-offset: 1px; }
+  .dot { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+  main { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  iframe { border: 0; background: #000; width: min(100%, calc((100vh - 24px) * 16 / 9)); aspect-ratio: 16 / 9; }
 </style>
 </head>
 <body>
-<form></form>
+<aside>
+  <h1>JPtv preview</h1>
+  <p>Click the picture, then use it like a remote: arrows move, Enter is OK, Backspace is Back.</p>
+  <div id="controls"></div>
+</aside>
 <main><iframe title="JPtv"></iframe></main>
-<script>
+<script type="module">
+  import { t } from '/src/i18n.ts';
+  import { ORDERS } from '/src/order.ts';
+  import { SUBTITLE_ALIGNMENTS, SUBTITLE_COLORS, SUBTITLE_POSITIONS, TEXT_SIZES } from '/src/player/subtitleStyle.ts';
+  import { loadCatalog } from '/src/sources/xtream.ts';
+  import { emptyData, emptySourceData, SKIP_CHOICES } from '/src/store/data.ts';
+  import { APPEARANCES, COLORS, SWATCHES, THEMES, themeOf } from '/src/ui/theme.ts';
+
+  const KEY = 'lumo.v1';
+  const DEMO = { id: 'x', type: 'xtream', name: 'Demo', server: `${location.origin}/mock`, username: 'demo', password: 'demo' };
+  const frame = document.querySelector('iframe');
+  const named = (ids) => ids.map((id) => [id, t(id)]);
+  const onOff = [['on', 'On'], ['off', 'Off']];
+  const start = emptyData();
+
+  /** Every page of the app: how to get there from Home, as clicks. */
+  const tab = (n) => `.tab:nth-child(${n})`;
+  const movie = [tab(2), '.card :: Desert Crown'];
+  const series = [tab(3), '.card :: Northern Line'];
+  const settings = (n) => ['.icons .round:last-child', `.settings-menu .category:nth-child(${n})`];
+  const PAGES = {
+    home: ['Home', []],
+    movies: ['Movies', [tab(2)]],
+    series: ['Series', [tab(3)]],
+    live: ['Live TV', [tab(4)]],
+    favorites: ['Favorites', [tab(5)]],
+    search: ['Search', ['.icons .round:first-child']],
+    movie: ['A movie', movie],
+    show: ['A series', series],
+    playMovie: ['Playing a movie (Skip intro)', [...movie, '.actions .btn']],
+    playEpisode: ['Playing an episode (Skip intro)', [...series, '.episodes [data-zone="episodes"] .f']],
+    general: ['Settings: General', settings(1)],
+    display: ['Settings: Tabs, items, titles', settings(2)],
+    player: ['Settings: Player', settings(3)],
+    subtitles: ['Settings: Subtitles', settings(4)],
+    playlists: ['Settings: Playlists', settings(5)],
+    phone: ['Settings: Phone remote', settings(6)],
+    welcome: ['First start, no playlist', []],
+  };
+
+  /** Each control: its name, its choices, and the setting it changes when that isn't simply the same name. */
+  const GROUPS = {
+    Look: {
+      theme: ['Theme', named(THEMES.map((theme) => theme.id))],
+      color: ['Color', named(COLORS)],
+      appearance: ['Appearance', named(APPEARANCES)],
+      language: ['Language', [['en', 'English'], ['ar', 'العربية']]],
+    },
+    'Tabs, items, titles': {
+      tabSize: ['Tab size', named(TEXT_SIZES)],
+      extraTabs: ['Extra tabs', [['favorites,youtube', 'Both'], ['favorites', 'Favorites'], ['youtube', 'YouTube'], ['', 'None']],
+        (picked) => ({ extraTabs: picked ? picked.split(',') : [] })],
+      ownTab: ['Your own tab', [['off', 'None'], ['on', 'Wikipedia']],
+        (picked) => ({ customTabs: picked === 'on' ? [{ name: 'Wikipedia', url: 'https://www.wikipedia.org/' }] : [] })],
+      itemSize: ['Item size', named(TEXT_SIZES)],
+      cardShape: ['Item shape', named(['wide', 'tall'])],
+      titleSize: ['Title size', named(TEXT_SIZES)],
+      titlePlace: ['Title position', [['on', t('titleOnImage')], ['under', t('titleUnderImage')]]],
+      categoryMenu: ['Category menu', named(['beside', 'cover'])],
+      channelLayout: ['Live TV channels', named(['list', 'grid'])],
+      order: ['Order', [['', "Provider's"], ...named(ORDERS)], (picked) => ({ order: picked ? { movie: picked, series: picked } : {} })],
+    },
+    Home: {
+      homeRecent: ['Recently opened', [['series', 'Series'], ['movie,series,live', 'All kinds'], ['', 'Hidden']],
+        (picked) => ({ homeRecent: picked ? picked.split(',') : [] })],
+      newBanner: ['NEW corner', onOff, (picked) => ({ newBanner: picked === 'on' })],
+    },
+    Player: {
+      skipIntro: ['Skip intro', onOff, (picked) => ({ skipIntro: picked === 'on' })],
+      skipSeconds: ['Skip time', SKIP_CHOICES.map((s) => [String(s), s < 60 ? `${s} seconds` : `${s / 60} min`]), (picked) => ({ skipSeconds: Number(picked) })],
+      timeSize: ['Time size', named(TEXT_SIZES)],
+      menuSide: ['Episode menu', named(['right', 'left'])],
+      menuBackground: ['Behind it', named(['shadow', 'blur'])],
+      keyboardSize: ['Search letters', named(TEXT_SIZES)],
+    },
+    Subtitles: {
+      subtitleSize: ['Size', named(TEXT_SIZES)],
+      subtitleColor: ['Color', named(SUBTITLE_COLORS)],
+      subtitlePosition: ['Position', named(SUBTITLE_POSITIONS)],
+      subtitleAlign: ['Alignment', named(SUBTITLE_ALIGNMENTS)],
+    },
+  };
+  const defaults = {
+    page: 'home', theme: 'cinema', color: '', appearance: start.appearance, language: 'en',
+    tabSize: start.tabSize, extraTabs: start.extraTabs.join(), ownTab: 'off', itemSize: start.itemSize, cardShape: start.cardShape,
+    titleSize: start.titleSize, titlePlace: start.titlePlace, categoryMenu: start.categoryMenu, channelLayout: start.channelLayout, order: '',
+    homeRecent: 'movie,series,live', newBanner: 'on', skipIntro: 'on', skipSeconds: String(start.skipSeconds), timeSize: start.timeSize,
+    menuSide: start.menuSide, menuBackground: start.menuBackground, keyboardSize: start.keyboardSize,
+    subtitleSize: start.subtitleStyle.size, subtitleColor: start.subtitleStyle.color,
+    subtitlePosition: start.subtitleStyle.position, subtitleAlign: start.subtitleStyle.align,
+  };
+  const picked = { ...defaults };
+  /** Only what the address says and this page knows, so an old link can't break it. */
+  new URLSearchParams(location.hash.slice(1)).forEach((value, name) => {
+    const choices = name === 'page' ? Object.keys(PAGES) : Object.values(GROUPS).map((g) => g[name]).find(Boolean)?.[1].map(([id]) => id);
+    if (choices?.includes(value)) picked[name] = value;
+  });
+  picked.color ||= themeOf(picked.theme).color;
+
+  /** Favorites, opened titles and a half-watched movie, so Favorites, Recently opened and the NEW corner have something to show. */
+  async function sampleData() {
+    const getJson = async (url) => (await fetch(url)).json();
+    const [movies, shows, channels] = await Promise.all(['movie', 'series', 'live'].map((kind) => loadCatalog(DEMO, kind, getJson)));
+    const find = (catalog, name) => catalog.items.find((item) => item.name === name);
+    const [harbor, crown, line, cedar, sports] = [
+      find(movies, 'The Last Harbor'), find(movies, 'Desert Crown'), find(shows, 'Northern Line'), find(shows, 'House of Cedar'), find(channels, 'Arena Sports 1'),
+    ];
+    return {
+      ...emptySourceData(),
+      favorites: [line, harbor, sports],
+      latest: { movie: [harbor], series: [line, cedar], live: [sports] },
+      recent: [line, harbor, cedar, sports],
+      progress: { [harbor.id]: { position: 260, duration: 634 } },
+    };
+  }
+  const sample = sampleData();
+
+  async function save() {
+    const { page, ownTab, subtitleSize, subtitleColor, subtitlePosition, subtitleAlign, ...rest } = picked;
+    const data = { ...start, ...rest };
+    for (const group of Object.values(GROUPS)) {
+      for (const [name, [, , change]] of Object.entries(group)) if (change) Object.assign(data, change(picked[name]));
+    }
+    data.subtitleStyle = { size: subtitleSize, color: subtitleColor, position: subtitlePosition, align: subtitleAlign };
+    if (page !== 'welcome') Object.assign(data, { sources: [DEMO], activeId: DEMO.id, perSource: { [DEMO.id]: await sample } });
+    localStorage.setItem(KEY, JSON.stringify(data));
+  }
+
+  /** Counts the loads, so one that was overtaken by a newer choice stops clicking. */
+  let latest = 0;
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  /** Clicks what a step names on the page in front, as soon as it is there. "::" is followed by the text it should have. */
+  async function click(step, run) {
+    const [selector, text] = step.split(' :: ');
+    for (let tries = 0; tries < 100 && run === latest; tries++) {
+      const all = [...frame.contentDocument.querySelectorAll(selector)].filter((e) => !e.closest('.screen.hidden'));
+      const found = all.find((e) => !text || e.textContent.includes(text));
+      if (found) return found.click();
+      await wait(50);
+    }
+  }
+
+  async function load() {
+    const run = ++latest;
+    // Several quick changes load once.
+    await wait(80);
+    if (run !== latest) return;
+    // An empty page first: as it closes, the app saves its settings and where it was, over anything saved before.
+    await new Promise((done) => { frame.onload = done; frame.src = 'about:blank'; });
+    if (run !== latest) return;
+    await save();
+    sessionStorage.clear();
+    await new Promise((done) => { frame.onload = done; frame.src = `/index.html?${run}`; });
+    for (const step of PAGES[picked.page][1]) {
+      await click(step, run);
+      await wait(250);
+    }
+  }
+
+  function changed() {
+    history.replaceState(null, '', `#${new URLSearchParams(picked)}`);
+    draw();
+    load();
+  }
+  const choose = (name, value) => {
+    picked[name] = value;
+    if (name === 'theme') picked.color = themeOf(value).color;
+    // A hidden tab can't be shown.
+    if (picked.page === 'favorites' && !picked.extraTabs.includes('favorites')) picked.extraTabs = name === 'extraTabs' ? (picked.page = 'home', value) : defaults.extraTabs;
+    changed();
+  };
+
+  function list(name, title, options) {
+    const row = document.createElement('label');
+    row.className = 'row';
+    row.innerHTML = '<span></span><select></select>';
+    row.firstChild.textContent = title;
+    row.lastChild.name = name;
+    row.lastChild.append(...options.map(([value, text]) => new Option(text, value, false, picked[name] === value)));
+    row.lastChild.onchange = (event) => choose(name, event.target.value);
+    return row;
+  }
+  function buttons(name, options) {
+    const group = document.createElement('div');
+    group.className = 'buttons';
+    for (const [value, text] of options) {
+      const button = document.createElement('button');
+      button.textContent = text;
+      button.dataset.value = value;
+      button.setAttribute('aria-pressed', String(picked[name] === value));
+      if (name === 'color') {
+        const dot = document.createElement('i');
+        dot.className = 'dot';
+        dot.style.background = SWATCHES[value];
+        button.prepend(dot);
+      }
+      button.onclick = () => choose(name, value);
+      group.append(button);
+    }
+    return group;
+  }
+  function draw() {
+    const parts = [list('page', 'Page', Object.entries(PAGES).map(([id, [title]]) => [id, title]))];
+    for (const [title, group] of Object.entries(GROUPS)) {
+      const heading = document.createElement('h2');
+      heading.textContent = title;
+      parts.push(heading);
+      for (const [name, [label, options]] of Object.entries(group)) parts.push(title === 'Look' ? buttons(name, options) : list(name, label, options));
+    }
+    const reset = document.createElement('button');
+    reset.textContent = 'Back to the start';
+    reset.style.marginTop = '18px';
+    reset.onclick = () => {
+      Object.assign(picked, defaults, { color: themeOf(defaults.theme).color });
+      changed();
+    };
+    parts.push(reset);
+    const focused = document.activeElement;
+    const [focusName, focusValue] = [focused?.name, focused?.dataset?.value];
+    document.getElementById('controls').replaceChildren(...parts);
+    // Drawing again must not take the keyboard away from the control in use.
+    (focusName ? document.querySelector(`select[name="${focusName}"]`) : focusValue && document.querySelector(`button[data-value="${focusValue}"]`))?.focus();
+  }
+
   // The browser keeps [::1] and localhost apart, so your own playlists on localhost are never touched.
   if (location.hostname === 'localhost') location.hostname = '[::1]';
-  const KEY = 'lumo.v1';
-  const CHOICES = {
-    theme: [['classic', 'Classic'], ['onyx', 'Onyx'], ['cinema', 'Cinema'], ['violet', 'Violet'], ['aurora', 'Aurora']],
-    color: [['gold', 'Gold'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green'], ['violet', 'Violet']],
-    appearance: [['dark', 'Dark'], ['light', 'Light']],
-    language: [['en', 'English'], ['ar', 'العربية']],
-    page: [['0', 'Home'], ['1', 'Movies'], ['2', 'Series'], ['3', 'Live TV'], ['settings', 'Settings']],
-    cardShape: [['wide', 'Wide'], ['tall', 'Tall']],
-    titlePlace: [['on', 'Title on image'], ['under', 'Title under']],
-  };
-  /** The color each theme was designed in, as in src/ui/theme.ts. */
-  const DESIGNED_IN = { classic: 'gold', onyx: 'green', cinema: 'red', violet: 'violet', aurora: 'green' };
-  const picked = Object.assign({ theme: 'cinema', appearance: 'dark', language: 'en', page: '0', cardShape: 'wide', titlePlace: 'on' }, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
-  picked.color = picked.color || DESIGNED_IN[picked.theme];
-  const frame = document.querySelector('iframe');
-
-  function save() {
-    const old = JSON.parse(localStorage.getItem(KEY) || 'null') || {};
-    const { page, ...settings } = picked;
-    localStorage.setItem(KEY, JSON.stringify(Object.assign({ homeRecent: ['series'], perSource: {} }, old, {
-      sources: [{ id: 'x', type: 'xtream', name: 'Demo', server: location.origin + '/mock', username: 'demo', password: 'demo' }],
-      activeId: 'x',
-    }, settings)));
+  else {
+    draw();
+    load();
   }
-  function go() {
-    const doc = frame.contentDocument;
-    const target = picked.page === 'settings' ? doc.querySelectorAll('.icons .round')[1] : doc.querySelectorAll('.tab')[Number(picked.page)];
-    if (target) target.click();
-  }
-  function load() {
-    save();
-    frame.onload = () => {
-      const wait = setInterval(() => { if (frame.contentDocument.querySelector('.tab')) { clearInterval(wait); go(); } }, 50);
-    };
-    frame.src = '/index.html?' + Date.now();
-  }
-  for (const [name, options] of Object.entries(CHOICES)) {
-    const group = document.createElement('fieldset');
-    for (const [value, text] of options) {
-      const label = document.createElement('label');
-      label.innerHTML = '<input type="radio"><span></span>';
-      const input = label.firstChild;
-      Object.assign(input, { name, value, checked: picked[name] === value });
-      label.lastChild.textContent = text;
-      input.onclick = () => {
-        picked[name] = value;
-        if (name === 'theme') {
-          picked.color = DESIGNED_IN[value];
-          document.querySelector(`input[value="${picked.color}"]`).checked = true;
-        }
-        history.replaceState(null, '', '#' + new URLSearchParams(picked));
-        if (name === 'page') go(); else load();
-      };
-      group.append(label);
-    }
-    document.querySelector('form').append(group);
-  }
-  load();
 </script>
 </body>
 </html>

@@ -399,8 +399,8 @@ export function Settings({ active }: { active: boolean }) {
           </Focusable>
         ))}
       </div>
-      {/* A new one for every section, so each starts at its top. */}
-      <div key={section} class={`settings-panel ${section}`} data-column onFocusCapture={keepInView}>
+      {/* A new one for every section, so each starts at its top. "for-" keeps the Player section apart from the player itself. */}
+      <div key={section} class={`settings-panel for-${section}`} data-column onFocusCapture={keepInView}>
         {section === 'general' ? <General />
         : section === 'display' ? <Display />
         : section === 'player' ? <PlayerSettings />

@@ -59,7 +59,8 @@ function api(params: URLSearchParams, base: string): unknown {
     duration: '01:52:00',
     // Every third title has no trailer, as happens with real providers.
     youtube_trailer: name.length % 3 ? 'aqz-KE-bpKQ' : '',
-    tmdb_id: name === 'Northern Line' ? '1396' : name === 'Desert Crown' ? '27205' : '',
+    // Friends and Inception, whose intros are known and begin with the video (in Friends, episode 1 of each season).
+    tmdb_id: name === 'Northern Line' ? '1668' : name === 'Desert Crown' ? '27205' : '',
     cast: 'Mara Holt, Idris Vane, Lena Okafor, Tomas Reyes', director: 'Ines Calder', country: 'Portugal',
   });
 
