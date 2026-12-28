@@ -17,7 +17,7 @@ class Store(private val platform: Platform) {
         private set
 
     private fun load(): AppData = platform.readSaved()?.let { text ->
-        runCatching { json.decodeFromString<AppData>(text) }.getOrNull()
+        runCatching { json.decodeFromString<AppData>(text).upToDate() }.getOrNull()
     } ?: AppData()
 
     fun update(change: (AppData) -> AppData) {

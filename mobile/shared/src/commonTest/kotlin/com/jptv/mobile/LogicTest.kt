@@ -3,6 +3,8 @@ package com.jptv.mobile
 import com.jptv.mobile.data.ALL
 import com.jptv.mobile.data.homeRecent
 import com.jptv.mobile.data.AppData
+import com.jptv.mobile.data.upToDate
+import com.jptv.mobile.data.CardShape
 import com.jptv.mobile.data.Appearance
 import com.jptv.mobile.data.Catalog
 import com.jptv.mobile.data.Category
@@ -264,11 +266,13 @@ class LogicTest {
         assertEquals(Theme.CLASSIC to ThemeColor.RED, saved("""{"theme":"ruby"}"""))
         assertEquals(Theme.CLASSIC to ThemeColor.BLUE, saved("""{"theme":"sapphire"}"""))
         assertEquals(Theme.CLASSIC to ThemeColor.GOLD, saved("{}"))
-        assertEquals(Theme.AURORA to ThemeColor.GREEN, saved("""{"theme":"aurora"}"""))
         assertEquals(Theme.CINEMA to ThemeColor.BLUE, saved("""{"theme":"cinema","color":"blue"}"""))
         // Two themes were replaced by others.
         assertEquals(Theme.ONYX to ThemeColor.GREEN, saved("""{"theme":"press","color":"red"}"""))
         assertEquals(Theme.VIOLET to ThemeColor.VIOLET, saved("""{"theme":"royal","color":"gold"}"""))
+        // This one was designed for tall cards, so it starts with them.
+        assertEquals(AppData(theme = "gallery", color = "blue", cardShape = CardShape.TALL), Json.decodeFromString<AppData>("""{"theme":"aurora","color":"red"}""").upToDate())
+        assertEquals(Theme.GALLERY to ThemeColor.RED, saved("""{"theme":"gallery","color":"red"}"""))
     }
 
     @Test

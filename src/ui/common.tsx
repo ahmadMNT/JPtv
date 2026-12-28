@@ -46,6 +46,18 @@ export function useDetails(item: Item | undefined, delay = 500): Details | undef
   return found && found.item.id === item?.id && found.item.kind === item?.kind ? found.details : undefined;
 }
 
+/** Follows a value once it has stopped changing, so nothing heavy is drawn while the focus is still moving. */
+export function useSettled<T>(value: T, delay = 300): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    if (settled === value) return;
+    if (settled === undefined) return setSettled(value);
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, settled]);
+  return settled;
+}
+
 /** Moves focus into a screen once its content exists, unless something there already has it. */
 export function useAutoFocus(ref: { current: HTMLElement | null }, active: boolean, ready: boolean) {
   useEffect(() => {

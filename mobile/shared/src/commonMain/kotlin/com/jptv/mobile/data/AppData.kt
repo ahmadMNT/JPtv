@@ -253,3 +253,7 @@ fun homeRows(catalogs: Map<Kind, Catalog>, saved: SourceData, show: Set<Kind> = 
     val recent = if (opened.isEmpty()) emptyList() else listOf(HomeRow("recent", opened.take(ROW_LIMIT)))
     return recent + (pinned + others).map { it.second }
 }
+
+/** Aurora was replaced by Gallery, which starts in its own color and card shape. */
+fun AppData.upToDate(): AppData =
+    if (theme == "aurora") copy(theme = "gallery", color = "blue", cardShape = CardShape.TALL) else this

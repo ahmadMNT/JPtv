@@ -206,7 +206,7 @@ const en = {
   onyx: 'Onyx',
   cinema: 'Cinema',
   violet: 'Violet',
-  aurora: 'Aurora',
+  gallery: 'Gallery',
   colorHelp: 'works with every theme',
 
   welcome: 'Welcome to JPtv',
@@ -471,7 +471,7 @@ const ar: Record<Word, string> = {
   onyx: 'أونيكس',
   cinema: 'سينما',
   violet: 'بنفسجي',
-  aurora: 'الشفق',
+  gallery: 'المعرض',
   colorHelp: 'يعمل مع كل السمات',
 
   welcome: 'أهلاً بك في JPtv',

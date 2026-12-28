@@ -127,6 +127,9 @@ describe('appearance', () => {
     // Two themes were replaced by others.
     expect(savedLook({ theme: 'press', color: 'red' })).toEqual({ theme: 'onyx', color: 'green' });
     expect(savedLook({ theme: 'royal', color: 'gold' })).toEqual({ theme: 'violet', color: 'violet' });
+    // This one was designed for tall cards.
+    expect(savedLook({ theme: 'aurora', color: 'red' })).toEqual({ theme: 'gallery', color: 'blue', cardShape: 'tall' });
+    expect(savedLook({ theme: 'gallery', color: 'red' })).toEqual({ theme: 'gallery', color: 'red' });
   });
 });
 

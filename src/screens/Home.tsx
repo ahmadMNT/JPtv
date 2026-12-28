@@ -1,15 +1,16 @@
 /** The highlighted title on top; below it what you opened last and the newest of each category. */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { openYoutube } from '../platform/device';
 import { focusDefault, focusElement, focusedByPointer } from '../nav/focus';
 import { openItem, useRouter } from '../router';
 import { episodeOpened, isFavorite, resumePosition, seriesResume } from '../store/data';
-import { buildHomeRows, lastAddedFavorites, type HomeCatalogs, type HomeRow } from '../store/home';
+import { buildCategoryRows, lastAddedFavorites, withRecent, type HomeCatalogs, type HomeRow } from '../store/home';
 import { addLatest, removeLatest, sourceData, useData } from '../store/store';
 import type { Item } from '../types';
 import { CardFace, cardImage, favorite } from '../ui/Cards';
-import { Backdrop, Info, Loading, Problem, activeLibrary, useAsync, useAutoFocus, useDetails } from '../ui/common';
+import { Backdrop, Info, Loading, Problem, activeLibrary, useAsync, useAutoFocus, useDetails, useSettled } from '../ui/common';
 import { toast } from '../ui/toast';
 import { Focusable } from '../ui/Focusable';
 import { HeartIcon, PlayIcon, TrailerIcon } from '../ui/icons';
@@ -50,10 +51,8 @@ export function Home({ active }: { active: boolean }) {
   onScreen.current = active;
   useAutoFocus(screen, active, !!catalogs.data);
 
-  const rows = useMemo(
-    () => (catalogs.data ? buildHomeRows(catalogs.data, saved, app.homeRecent) : []),
-    [catalogs.data, saved.recent, saved.latest, saved.pinned, app.homeRecent],
-  );
+  const categories = useMemo(() => (catalogs.data ? buildCategoryRows(catalogs.data, saved.pinned) : []), [catalogs.data, saved.pinned]);
+  const rows = useMemo(() => withRecent(categories, saved, app.homeRecent), [categories, saved.recent, saved.latest, app.homeRecent]);
   // The id of the newest episode of each favorite series that was added lately, found one by one in the background.
   const [lasts, setLasts] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -81,43 +80,11 @@ export function Home({ active }: { active: boolean }) {
   /** Shown wherever the series is on Home, also under Recently opened. */
   const isNew = (item: Item) =>
     app.newBanner && item.kind === 'series' && isFavorite(saved, item) && !!lasts[item.id] && !episodeOpened(saved, item.id, lasts[item.id]);
-  const shown = highlighted ?? rows[0]?.items[0];
-  const details = useDetails(shown);
-  const current = Math.max(0, rows.findIndex((r) => r.id === rowId));
-
-  if (catalogs.loading) return <Loading text={t('loadingPlaylist')} />;
-  if (catalogs.error) {
-    return <Problem message={catalogs.error} onRetry={catalogs.retry} onSettings={() => router.tab({ name: 'settings' })} />;
-  }
-  if (!shown) {
-    return <Problem message={t('emptyPlaylist')} onRetry={catalogs.retry} onSettings={() => router.tab({ name: 'settings' })} />;
-  }
-
+  const theme = themeOf(app.theme);
+  const { look, rowsOnly } = theme;
+  const cards = homeCards(app.itemSize, cardLook(app), theme);
+  const rowHeight = cards.cellHeight + ROW_EXTRA;
   const channelsOf = (items: Item[]) => items.filter((i) => i.kind === 'live');
-  const started =
-    shown.kind === 'series' ? !!saved.lastEpisode[shown.id]
-    : shown.kind === 'movie' && resumePosition(saved, shown.id) > 0;
-  /** Goes straight to the episode you were watching, like Resume on the series page. */
-  const resumeSeries = async (series: Item) => {
-    if (resuming.current) return;
-    resuming.current = true;
-    const slow = setTimeout(() => toast(t('loadingEpisodes')), 400);
-    try {
-      const episodes = (await activeLibrary().details(series)).episodes ?? [];
-      // The viewer may have moved on while the episode list was loading.
-      if (!onScreen.current) return;
-      const left = seriesResume(sourceData(), series.id, episodes);
-      if (!left) return openItem(router, series);
-      addLatest(series);
-      router.push({ name: 'player', item: series, episode: left.episode, episodes });
-    } catch {
-      // The series page shows the error and offers to try again.
-      if (onScreen.current) openItem(router, series);
-    } finally {
-      clearTimeout(slow);
-      resuming.current = false;
-    }
-  };
 
   /** A movie on Home plays at once. Its page is behind the Details button on top. */
   const press = (item: Item, row: HomeRow) => {
@@ -125,17 +92,6 @@ export function Home({ active }: { active: boolean }) {
     addLatest(item);
     router.push({ name: 'player', item });
   };
-
-  const watch = () => {
-    if (shown.kind === 'series' && started) return resumeSeries(shown);
-    if (shown.kind === 'series' || !shown.url) return openItem(router, shown);
-    addLatest(shown);
-    router.push({ name: 'player', item: shown, queue: shown.kind === 'live' ? channelsOf(rows[current].items) : undefined });
-  };
-
-  const { homeRoom, look } = themeOf(app.theme);
-  const cards = homeCards(app.itemSize, cardLook(app), homeRoom);
-  const rowHeight = cards.cellHeight + ROW_EXTRA;
 
   /** How much of a title, or of the episode watched last, has been seen. */
   const seen = (item: Item) => {
@@ -161,11 +117,91 @@ export function Home({ active }: { active: boolean }) {
     }, 60);
   };
 
+  const shown = highlighted ?? rows[0]?.items[0];
+  const details = useDetails(rowsOnly ? undefined : shown);
+  // The big picture waits: a TV can't draw one for every card passed on the way.
+  const pictured = useSettled(shown);
+  const current = Math.max(0, rows.findIndex((r) => r.id === rowId));
+  // The rows are drawn once and kept until something in them changes. Highlighting another title,
+  // or moving to another row, doesn't draw their cards again.
+  const shelves = useMemo(() => new Map<string, ComponentChildren>(), [rows, app, lasts]);
+  const shelfOf = (row: HomeRow) => {
+    if (!shelves.has(row.id)) shelves.set(row.id, drawShelf(row));
+    return shelves.get(row.id);
+  };
+
+  function drawShelf(row: HomeRow) {
+    return (
+      <Shelf
+        zone={`row-${row.id}`}
+        items={row.items}
+        keyOf={keyOf}
+        {...cards}
+        render={(item) => (
+          <Focusable class="card item" onFocus={() => setHighlighted(item)}
+            onClick={() => press(item, row)}
+            onHold={() => (row.type === 'recent' ? removeRecent(item, row) : favorite(item, isFavorite(saved, item)))}>
+            <CardFace src={cardImage(item, app.cardShape)} name={item.name} contain={item.kind === 'live'}>
+              {isFavorite(saved, item) && <span class="heart on"><HeartIcon /></span>}
+              {isNew(item) && <span class="ribbon">{t('newLabel')}</span>}
+              {look === 'sheet' && row.type === 'recent' && item.kind !== 'live' && (
+                <>
+                  <span class="play-mark"><PlayIcon /></span>
+                  {seen(item) > 0 && <div class="progress"><i style={{ width: `${seen(item)}%` }} /></div>}
+                </>
+              )}
+            </CardFace>
+          </Focusable>
+        )}
+      />
+    );
+  }
+
+  if (catalogs.loading) return <Loading text={t('loadingPlaylist')} />;
+  if (catalogs.error) {
+    return <Problem message={catalogs.error} onRetry={catalogs.retry} onSettings={() => router.tab({ name: 'settings' })} />;
+  }
+  if (!shown) {
+    return <Problem message={t('emptyPlaylist')} onRetry={catalogs.retry} onSettings={() => router.tab({ name: 'settings' })} />;
+  }
+
+  const started =
+    shown.kind === 'series' ? !!saved.lastEpisode[shown.id]
+    : shown.kind === 'movie' && resumePosition(saved, shown.id) > 0;
+  /** Goes straight to the episode you were watching, like Resume on the series page. */
+  const resumeSeries = async (series: Item) => {
+    if (resuming.current) return;
+    resuming.current = true;
+    const slow = setTimeout(() => toast(t('loadingEpisodes')), 400);
+    try {
+      const episodes = (await activeLibrary().details(series)).episodes ?? [];
+      // The viewer may have moved on while the episode list was loading.
+      if (!onScreen.current) return;
+      const left = seriesResume(sourceData(), series.id, episodes);
+      if (!left) return openItem(router, series);
+      addLatest(series);
+      router.push({ name: 'player', item: series, episode: left.episode, episodes });
+    } catch {
+      // The series page shows the error and offers to try again.
+      if (onScreen.current) openItem(router, series);
+    } finally {
+      clearTimeout(slow);
+      resuming.current = false;
+    }
+  };
+
+  const watch = () => {
+    if (shown.kind === 'series' && started) return resumeSeries(shown);
+    if (shown.kind === 'series' || !shown.url) return openItem(router, shown);
+    addLatest(shown);
+    router.push({ name: 'player', item: shown, queue: shown.kind === 'live' ? channelsOf(rows[current].items) : undefined });
+  };
+
   return (
     // The pointer picks things here by clicking: hovering would keep changing the title on top.
     <div ref={screen} data-no-hover>
-      <Backdrop item={shown} details={details} />
-      <div class="home-hero">
+      {!rowsOnly && <Backdrop item={pictured} details={pictured === shown ? details : undefined} />}
+      {!rowsOnly && <div class="home-hero">
         <Info item={shown} details={details} small note={look === 'sheet' && isNew(shown) ? t('newEpisodes') : undefined} />
         {/* Coming back up to the buttons scrolls the rows back to the top. */}
         <div class="actions" data-zone="actions" onFocusCapture={() => !focusedByPointer() && setRowId(undefined)}>
@@ -180,7 +216,7 @@ export function Home({ active }: { active: boolean }) {
             <HeartIcon filled={isFavorite(saved, shown)} />
           </Focusable>
         </div>
-      </div>
+      </div>}
 
       <div class="home-rows">
         <div class="home-rows-inner" style={{ transform: `translateY(${-current * rowHeight}px)` }}>
@@ -191,28 +227,7 @@ export function Home({ active }: { active: boolean }) {
                 style={{ top: `${index * rowHeight}px` }}
                 onFocusCapture={() => !focusedByPointer() && setRowId(row.id)}>
                 <div class="label">{rowTitle(row)}</div>
-                <Shelf
-                  zone={`row-${row.id}`}
-                  items={row.items}
-                  keyOf={keyOf}
-                  {...cards}
-                  render={(item) => (
-                    <Focusable class="card item" onFocus={() => setHighlighted(item)}
-                      onClick={() => press(item, row)}
-                      onHold={() => (row.type === 'recent' ? removeRecent(item, row) : favorite(item, isFavorite(saved, item)))}>
-                      <CardFace src={cardImage(item, app.cardShape)} name={item.name} contain={item.kind === 'live'}>
-                        {isFavorite(saved, item) && <span class="heart on"><HeartIcon /></span>}
-                        {isNew(item) && <span class="ribbon">{t('newLabel')}</span>}
-                        {look === 'sheet' && row.type === 'recent' && item.kind !== 'live' && (
-                          <>
-                            <span class="play-mark"><PlayIcon /></span>
-                            {seen(item) > 0 && <div class="progress"><i style={{ width: `${seen(item)}%` }} /></div>}
-                          </>
-                        )}
-                      </CardFace>
-                    </Focusable>
-                  )}
-                />
+                {shelfOf(row)}
               </div>
             ),
           )}

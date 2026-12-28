@@ -88,7 +88,8 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 .cell.gone { opacity: 0; }
 
 /* ---------- cards ---------- */
-.card, .channel { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; border: 4px solid transparent; background: var(--panel); }
+/* The glow comes at once: growing a large shadow bit by bit is slow to draw on a TV. */
+.card, .channel { transition: transform .16s; position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; border: 4px solid transparent; background: var(--panel); }
 .card:focus, .channel:focus { border-color: var(--g1); transform: scale(1.06); box-shadow: 0 16px 40px rgba(0, 0, 0, .7), 0 0 30px rgba(var(--glow), .45); z-index: 3; }
 .picture { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
 .picture.contain { object-fit: contain; padding: 10px; }
@@ -206,12 +207,12 @@ body { color: var(--text); font-family: "LG Smart UI", "Avenir Next", "Segoe UI"
 .home-hero { position: absolute; left: 80px; top: 132px; width: 960px; }
 .home-hero .actions { margin-top: 24px; }
 .home-rows { position: absolute; left: 60px; top: 500px; width: 1820px; height: 580px; overflow: hidden; }
-.home-rows-inner { position: relative; height: 100%; transition: transform .22s; }
+.home-rows-inner { position: relative; height: 100%; transition: transform .22s; will-change: transform; }
 .home-row { position: absolute; left: 0; right: 0; transition: opacity .2s; }
 .home-row.gone { opacity: 0; pointer-events: none; }
 .label { padding: 0 20px; font-size: 27px; font-weight: 600; line-height: 38px; white-space: nowrap; }
 .shelf { position: relative; }
-.shelf-inner { position: relative; height: 100%; transition: transform .22s; }
+.shelf-inner { position: relative; height: 100%; transition: transform .22s; will-change: transform; }
 .card.wide { width: 270px; height: 164px; }
 .cell > .card.wide { width: 100%; height: 100%; }
 .details-hero { position: absolute; left: 80px; top: 160px; width: 960px; }

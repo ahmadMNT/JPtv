@@ -21,7 +21,7 @@ import { activeSource, getData, useData } from './store/store';
 import { Focusable } from './ui/Focusable';
 import { GearIcon, HeartIcon, HomeIcon, LiveIcon, MoviesIcon, SearchIcon, SeriesIcon, WebIcon, YoutubeIcon } from './ui/icons';
 import { Mark } from './ui/Mark';
-import { applySizes } from './ui/sizes';
+import { applySizes, tabsCrowded } from './ui/sizes';
 import { applyTheme, themeOf } from './ui/theme';
 import { Toast, toast } from './ui/toast';
 
@@ -207,7 +207,16 @@ export function App() {
     };
   }, []);
 
-  const { sideTabs } = themeOf(data.theme);
+  const { sideTabs, tabIcons } = themeOf(data.theme);
+  const tabs = data.extraTabs.indexOf('favorites') >= 0 ? TABS.concat(FAVORITES_TAB) : TABS;
+  const crowded = tabIcons && tabsCrowded(
+    [...tabs.map((tab) => t(tab.label)), ...(data.extraTabs.indexOf('youtube') >= 0 ? [t('youtube')] : []), ...data.customTabs.map((tab) => tab.name)],
+    data.tabSize,
+  );
+  /** What is on a tab: its name, an icon, or both. */
+  const tabFace = (name: string, TabIcon: Tab['icon'], filled?: boolean) => (
+    <>{(sideTabs || tabIcons) && <TabIcon filled={filled} />}{!sideTabs && (tabIcons ? <span>{name}</span> : name)}</>
+  );
   const showMenu = !['player', 'welcome', 'add'].includes(top.route.name);
   const section = [...stack].reverse().find((e) => e.route.name !== 'details' && e.route.name !== 'player');
   // Searching keeps the tab it was opened from highlighted.
@@ -227,27 +236,27 @@ export function App() {
       ))}
 
       {showMenu && (
-        <header class="top" data-side={sideTabs ? '' : undefined}>
+        <header class={crowded ? 'top crowded' : 'top'} data-side={sideTabs ? '' : undefined}>
           <div class="logo"><Mark /></div>
           <nav class="menu" data-zone="menu">
-            {(data.extraTabs.indexOf('favorites') >= 0 ? TABS.concat(FAVORITES_TAB) : TABS).map((tab) => {
+            {tabs.map((tab) => {
               // Side by side, the search icon and a tab both lit would look like one block.
               const chosen = tabKey(tab.route) === currentTab && !(sideTabs && searching);
               return (
                 <Focusable key={tab.label} class={chosen ? 'tab chosen' : 'tab'} current={chosen} name={t(tab.label)}
                   onClick={() => router.tab(tab.route)}>
-                  {sideTabs ? <tab.icon filled={chosen} /> : t(tab.label)}
+                  {tabFace(t(tab.label), tab.icon, chosen)}
                 </Focusable>
               );
             })}
             {data.extraTabs.indexOf('youtube') >= 0 && (
               <Focusable class="tab" name={t('youtube')} onClick={() => openYoutube(data.language, () => toast(t('youtubeFailed')))}>
-                {sideTabs ? <YoutubeIcon /> : t('youtube')}
+                {tabFace(t('youtube'), YoutubeIcon)}
               </Focusable>
             )}
             {data.customTabs.map((tab) => (
               <Focusable key={tab.url} class="tab" name={tab.name} onClick={() => openPage(tab.url, () => toast(t('pageFailed')))}>
-                {sideTabs ? <WebIcon /> : tab.name}
+                {tabFace(tab.name, WebIcon)}
               </Focusable>
             ))}
           </nav>

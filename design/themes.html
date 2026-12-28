@@ -41,7 +41,7 @@
   import { SUBTITLE_ALIGNMENTS, SUBTITLE_COLORS, SUBTITLE_POSITIONS, TEXT_SIZES } from '/src/player/subtitleStyle.ts';
   import { loadCatalog } from '/src/sources/xtream.ts';
   import { emptyData, emptySourceData, SKIP_CHOICES } from '/src/store/data.ts';
-  import { APPEARANCES, COLORS, SWATCHES, THEMES, themeOf } from '/src/ui/theme.ts';
+  import { APPEARANCES, COLORS, SWATCHES, THEMES, themeChoice, themeOf } from '/src/ui/theme.ts';
 
   const KEY = 'lumo.v1';
   const DEMO = { id: 'x', type: 'xtream', name: 'Demo', server: `${location.origin}/mock`, username: 'demo', password: 'demo' };
@@ -202,7 +202,7 @@
   }
   const choose = (name, value) => {
     picked[name] = value;
-    if (name === 'theme') picked.color = themeOf(value).color;
+    if (name === 'theme') Object.assign(picked, themeChoice(value));
     // A hidden tab can't be shown.
     if (picked.page === 'favorites' && !picked.extraTabs.includes('favorites')) picked.extraTabs = name === 'extraTabs' ? (picked.page = 'home', value) : defaults.extraTabs;
     changed();

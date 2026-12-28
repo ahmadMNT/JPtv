@@ -19,7 +19,7 @@ import { Focusable } from '../ui/Focusable';
 import { LanguageChips } from '../ui/LanguageChips';
 import { TvInput } from '../ui/TvInput';
 import { cardLook, homeCards } from '../ui/sizes';
-import { APPEARANCES, COLORS, SWATCHES, THEMES, themeOf } from '../ui/theme';
+import { APPEARANCES, COLORS, SWATCHES, THEMES, themeChoice, themeOf } from '../ui/theme';
 import { PhoneRemote } from './PhoneRemote';
 import { toast } from '../ui/toast';
 
@@ -114,7 +114,7 @@ function General() {
 
       <h3>{t('theme')}</h3>
       <Choices zone="theme" options={THEMES.map((theme) => theme.id)} value={data.theme} label={(id) => t(id)}
-        onPick={(theme) => setData({ ...getData(), theme, color: themeOf(theme).color })} />
+        onPick={(theme) => setData({ ...getData(), ...themeChoice(theme) })} />
 
       <h3>{t('color')} <small>{t('colorHelp')}</small></h3>
       <Choices zone="color" options={COLORS} value={data.color} label={(color) => t(color)} swatch={(color) => SWATCHES[color]}
@@ -245,7 +245,7 @@ function Display() {
 /** A card as it will look on Home. It stays in view while the choices scroll. */
 function SampleCard() {
   const data = useData();
-  const { cellWidth, cellHeight } = homeCards(data.itemSize, cardLook(data), themeOf(data.theme).homeRoom);
+  const { cellWidth, cellHeight } = homeCards(data.itemSize, cardLook(data), themeOf(data.theme));
   return (
     <div class="size-sample" style={{ width: `${cellWidth}px`, height: `${cellHeight}px` }}>
       <div class="card item"><CardFace name={t('sampleTitle')} /></div>

@@ -308,7 +308,7 @@ private fun barTabs(app: AppState): List<BarTab> =
     app.tabs.map { tab -> BarTab(t(tab.word), tab.icon, app.web == null && tab == app.tab) { app.tab = tab } } +
         app.data.customTabs.map { tab -> BarTab(tab.name, Icons.web, tab == app.web) { app.web = tab } }
 
-/** The bar the tabs sit on, and what is on it. Aurora's is black in light too. */
+/** The bar the tabs sit on, and what is on it. Onyx's is black in light too. */
 @Composable
 private fun barColor(): Color = if (LocalTheme.current.tabs == TabStyle.BLOCK) Color(0xFF080705) else LocalPalette.current.panel
 
@@ -317,7 +317,7 @@ private fun tabColor(chosen: Boolean): Color {
     val colors = LocalPalette.current
     return when {
         LocalTheme.current.tabs == TabStyle.BLOCK -> if (chosen) Color.White else Color(0xFFB9B8B5)
-        chosen && LocalTheme.current.tabs == TabStyle.FILL -> colors.ink
+        chosen && LocalTheme.current.tabs in listOf(TabStyle.FILL, TabStyle.SOLID) -> colors.ink
         chosen -> colors.accent
         else -> colors.muted
     }
@@ -333,6 +333,7 @@ private fun Modifier.tabMark(chosen: Boolean): Modifier {
         TabStyle.PILL -> clip(CircleShape).background(colors.text.copy(alpha = .13f))
         TabStyle.BLOCK -> background(Color(0xFF262524))
         TabStyle.FILL -> clip(RoundedCornerShape(9.dp)).background(colors.highlight)
+        TabStyle.SOLID -> padding(horizontal = 5.dp).clip(RoundedCornerShape(18.dp)).background(colors.highlight)
     }
 }
 

@@ -25,9 +25,9 @@ An IPTV player for TVs. It plays your own M3U link or Xtream login and ships wit
 | Search one section | Press the search button while in Live TV, Movies or Series. From Home it searches everything |
 | Switch to Arabic or English | Settings, then **Language**. The search keyboard also has its own switch |
 | Switch between dark and light | Settings, then **General**, then **Appearance** |
-| Change the look: Classic, Onyx, Cinema, Violet or Aurora | Settings, **General**, **Theme** |
+| Change the look: Classic, Onyx, Cinema, Violet or Gallery | Settings, **General**, **Theme**. Gallery also switches the cards to tall. Its Home is only rows of posters, so open a movie's details from **Movies** |
 | Change the color of any theme: gold, red, blue, green or violet | Settings, **General**, **Color**. Picking a theme first sets the color it was designed in |
-| Reach the tabs in Onyx, Violet and Aurora, which have them down the side | Press **Left** (**Right** in Arabic) |
+| Reach the tabs in Onyx and Violet, which have them down the side | Press **Left** (**Right** in Arabic) |
 | Change the keyboard letter size or playback time size | Settings, then **General** |
 | Change subtitle size, color, position or alignment | Settings, then **Subtitles** |
 | Come back from YouTube | Press **Back** three times quickly, hold it, or click the JPtv button at the top right |

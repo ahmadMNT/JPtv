@@ -45,23 +45,27 @@ export const lastAddedFavorites = (rows: HomeRow[], saved: SourceData): Item[] =
   saved.favorites.filter((f) => f.kind === 'series'
     && rows.some((r) => r.type === 'category' && r.items.some((i) => i.kind === 'series' && i.id === f.id)));
 
-export function buildHomeRows(catalogs: HomeCatalogs, saved: SourceData, show: HomeRecent = ['series']): HomeRow[] {
+/** The rows below "Recently opened". They go through the whole playlist, so they are only worked out again when it or the pins change. */
+export function buildCategoryRows(catalogs: HomeCatalogs, pinned: SourceData['pinned']): HomeRow[] {
   const movies = catalogs.movie?.items ?? [];
   const series = catalogs.series?.items ?? [];
   const channelsOnly = !movies.length && !series.length;
-  const rows: HomeRow[] = [];
-  const recent = homeRecent(saved, show);
-
-  if (recent.length) rows.push({ id: 'recent', type: 'recent', items: recent.slice(0, ROW_LIMIT) });
-
   // Movie and series categories take turns, so series aren't buried under every movie category.
   const first = categoryRows(channelsOnly ? 'live' : 'movie', channelsOnly ? catalogs.live : catalogs.movie,
-    saved.pinned[channelsOnly ? 'live' : 'movie']);
-  const second = channelsOnly ? [] : categoryRows('series', catalogs.series, saved.pinned.series);
+    pinned[channelsOnly ? 'live' : 'movie']);
+  const second = channelsOnly ? [] : categoryRows('series', catalogs.series, pinned.series);
   const mixed: { pinned: boolean; row: HomeRow }[] = [];
   for (let i = 0; i < Math.max(first.length, second.length); i++) {
     if (first[i]) mixed.push(first[i]);
     if (second[i]) mixed.push(second[i]);
   }
-  return rows.concat(mixed.filter((c) => c.pinned).map((c) => c.row), mixed.filter((c) => !c.pinned).map((c) => c.row));
+  return mixed.filter((c) => c.pinned).concat(mixed.filter((c) => !c.pinned)).map((c) => c.row);
 }
+
+export function withRecent(rows: HomeRow[], saved: SourceData, show: HomeRecent = ['series']): HomeRow[] {
+  const recent = homeRecent(saved, show).slice(0, ROW_LIMIT);
+  return recent.length ? [{ id: 'recent', type: 'recent' as const, items: recent }, ...rows] : rows;
+}
+
+export const buildHomeRows = (catalogs: HomeCatalogs, saved: SourceData, show?: HomeRecent): HomeRow[] =>
+  withRecent(buildCategoryRows(catalogs, saved.pinned), saved, show);

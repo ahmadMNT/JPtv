@@ -9,7 +9,7 @@ export type Appearance = (typeof APPEARANCES)[number];
 export const COLORS = ['gold', 'red', 'blue', 'green', 'violet'] as const;
 export type ColorId = (typeof COLORS)[number];
 
-export type ThemeId = 'classic' | 'onyx' | 'cinema' | 'violet' | 'aurora';
+export type ThemeId = 'classic' | 'onyx' | 'cinema' | 'violet' | 'gallery';
 
 export interface Theme {
   id: ThemeId;
@@ -19,8 +19,12 @@ export interface Theme {
   homeRoom: number;
   /** The tabs are icons down the side instead of words across the top. */
   sideTabs?: boolean;
-  /** Its shapes start from another theme's in themes.css. */
-  from?: ThemeId;
+  /** The tabs across the top have icons beside their names. */
+  tabIcons?: boolean;
+  /** Home is rows of large posters from the top of the page, without a highlighted title above them. */
+  rowsOnly?: boolean;
+  /** The card shape it was designed for. Picking the theme picks this too. */
+  shape?: 'tall';
   /**
    * How it arranges a series page and the player, when not the usual way:
    * `sheet` has seasons in a column, and opens episodes and languages above the progress bar;
@@ -31,10 +35,10 @@ export interface Theme {
 
 export const THEMES: Theme[] = [
   { id: 'classic', color: 'gold', homeRoom: 490 },
-  { id: 'onyx', color: 'green', homeRoom: 470, sideTabs: true, from: 'aurora', look: 'sheet' },
+  { id: 'onyx', color: 'green', homeRoom: 470, sideTabs: true, look: 'sheet' },
   { id: 'cinema', color: 'red', homeRoom: 440 },
   { id: 'violet', color: 'violet', homeRoom: 470, sideTabs: true, look: 'cards' },
-  { id: 'aurora', color: 'green', homeRoom: 454, sideTabs: true },
+  { id: 'gallery', color: 'blue', homeRoom: 760, tabIcons: true, rowsOnly: true, shape: 'tall' },
 ];
 
 export const themeOf = (id: string): Theme => THEMES.find((theme) => theme.id === id) ?? THEMES[0];
@@ -175,9 +179,9 @@ function cinema(color: ColorId, appearance: Appearance): Look {
       };
 }
 
-/* ---------- Aurora: warm black, white frames and a little color ---------- */
+/* ---------- Onyx: warm black, white frames and a little color ---------- */
 
-const AURORA: Record<ColorId, { accent: string; deep: string; glow: string; corner: string; lightCorner: string }> = {
+const ONYX: Record<ColorId, { accent: string; deep: string; glow: string; corner: string; lightCorner: string }> = {
   gold: { accent: '#f0c35a', deep: '#80600f', glow: '240,195,90', corner: '110,82,26', lightCorner: '250,226,165' },
   red: { accent: '#ff7d74', deep: '#b3261e', glow: '255,125,116', corner: '118,32,34', lightCorner: '255,205,200' },
   blue: { accent: '#78b2ff', deep: '#1459c9', glow: '120,178,255', corner: '28,64,126', lightCorner: '196,219,255' },
@@ -185,8 +189,8 @@ const AURORA: Record<ColorId, { accent: string; deep: string; glow: string; corn
   violet: { accent: '#b98cff', deep: '#6a22d0', glow: '185,140,255', corner: '72,34,126', lightCorner: '226,208,255' },
 };
 
-function aurora(color: ColorId, appearance: Appearance): Look {
-  const c = AURORA[color];
+function onyx(color: ColorId, appearance: Appearance): Look {
+  const c = ONYX[color];
   return appearance === 'light'
     ? {
         g: ['#0b0a08', c.deep, c.deep], glow: c.glow, ink: '#ffffff', accent: c.deep, corner: c.lightCorner,
@@ -195,17 +199,35 @@ function aurora(color: ColorId, appearance: Appearance): Look {
       }
     : {
         g: ['#ffffff', c.accent, c.deep], glow: c.glow, ink: '#0b0a08', accent: c.accent, corner: c.corner,
-        bg: '8,7,5', surface: '26,25,24', raised: '70,70,70', tint: '255,255,255',
-        panel: '#1a1918', panelHi: '#2c2b2a', text: '#ffffff', textSoft: '#dededb', muted: '#a9a8a4',
+        bg: '5,4,3', surface: '14,12,11', raised: '70,70,70', tint: '255,255,255',
+        panel: '#191816', panelHi: '#2c2b2a', text: '#ffffff', textSoft: '#dededb', muted: '#a9a8a4',
       };
 }
 
-/* ---------- Onyx: Aurora's colors on deeper black ---------- */
+/* ---------- Gallery: near black or white, filled shapes, and a ring in the color around what is selected ---------- */
 
-const onyx = (color: ColorId, appearance: Appearance): Look => ({
-  ...aurora(color, appearance),
-  ...(appearance === 'dark' && { bg: '5,4,3', surface: '14,12,11', panel: '#191816' }),
-});
+const GALLERY: Record<ColorId, { accent: string; deep: string; glow: string }> = {
+  gold: { accent: '#f0c35a', deep: '#80600f', glow: '240,195,90' },
+  red: { accent: '#ff5f69', deep: '#c01427', glow: '255,95,105' },
+  blue: { accent: '#5b9bff', deep: '#1459c9', glow: '91,155,255' },
+  green: { accent: '#4fd98d', deep: '#0d7a41', glow: '79,217,141' },
+  violet: { accent: '#a96bff', deep: '#6a22d0', glow: '169,107,255' },
+};
+
+function gallery(color: ColorId, appearance: Appearance): Look {
+  const c = GALLERY[color];
+  return appearance === 'light'
+    ? {
+        g: [c.deep, c.deep, c.deep], glow: c.glow, ink: '#ffffff', accent: c.deep, fill: '#0b0d11', onFill: '#ffffff',
+        bg: '255,255,255', surface: '241,242,244', raised: '224,226,230', tint: '15,18,24',
+        panel: '#eff0f3', panelHi: '#dfe2e7', text: '#0b0d11', textSoft: '#31363e', muted: '#5c636e',
+      }
+    : {
+        g: [c.accent, c.accent, c.accent], glow: c.glow, ink: '#05070a', accent: c.accent, fill: '#ffffff', onFill: '#05070a',
+        bg: '5,7,10', surface: '19,22,27', raised: '42,46,54', tint: '235,240,250',
+        panel: '#14171c', panelHi: '#282d35', text: '#ffffff', textSoft: '#d9dce2', muted: '#a0a6b1',
+      };
+}
 
 /* ---------- Violet: black with violet-gray panels, and a glowing ring around what is selected ---------- */
 
@@ -237,7 +259,7 @@ function violet(color: ColorId, appearance: Appearance): Look {
 
 const LOOKS: Record<ThemeId, (color: ColorId, appearance: Appearance) => Look> = {
   classic: (color, appearance) => CLASSIC[color][appearance],
-  onyx, cinema, violet, aurora,
+  onyx, cinema, violet, gallery,
 };
 
 /** The stylesheet's color variables for a theme in one color, dark or light. */
@@ -267,11 +289,19 @@ export function themeVariables(theme: ThemeId, color: ColorId, appearance: Appea
   };
 }
 
+/** What picking a theme in Settings changes: its color and, when it was designed for one, its card shape. */
+export const themeChoice = (id: ThemeId) => {
+  const { color, shape } = themeOf(id);
+  return { theme: id, color, ...(shape && { cardShape: shape }) };
+};
+
+/** Themes that were replaced. Their colors were part of them, so the new ones start in their own. */
+const REPLACED: Record<string, ThemeId> = { press: 'onyx', royal: 'violet', aurora: 'gallery' };
+
 /** The theme and color as saved. Older versions had only colors, kept as the theme, and called three of them something else. */
-export function savedLook(saved: { theme?: unknown; color?: unknown }): { theme: ThemeId; color: ColorId } {
-  // Two themes were replaced. Their colors were part of them, so the new ones start in their own.
-  const replaced = ({ press: 'onyx', royal: 'violet' } as Record<string, ThemeId>)[String(saved.theme)];
-  if (replaced) return { theme: replaced, color: themeOf(replaced).color };
+export function savedLook(saved: { theme?: unknown; color?: unknown }): ReturnType<typeof themeChoice> {
+  const replaced = REPLACED[String(saved.theme)];
+  if (replaced) return themeChoice(replaced);
   const old: Record<string, ColorId> = { gold: 'gold', ruby: 'red', sapphire: 'blue', emerald: 'green' };
   const theme = themeOf(String(saved.theme));
   const color = COLORS.find((c) => c === saved.color) ?? old[String(saved.theme)] ?? theme.color;
@@ -282,8 +312,7 @@ export function applyTheme(theme: ThemeId, color: ColorId, appearance: Appearanc
   const root = document.documentElement;
   const variables = themeVariables(theme, color, appearance);
   Object.keys(variables).forEach((name) => root.style.setProperty(name, variables[name]));
-  root.setAttribute('data-theme', themeOf(theme).from ?? theme);
-  root.setAttribute('data-variant', theme);
+  root.setAttribute('data-theme', theme);
   document.getElementById('stage')?.classList.toggle('themed', theme !== 'classic');
   root.classList.toggle('light', appearance === 'light');
 }

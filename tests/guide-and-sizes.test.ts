@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { guideKeeper, onAir } from '../src/sources/guide';
 import { loadGuide } from '../src/sources/xtream';
 import { emptyData } from '../src/store/data';
-import { cardLook, channelCells, channelRows, favoriteCells, homeCards, posterCells, resultCells } from '../src/ui/sizes';
+import { cardLook, channelCells, channelRows, favoriteCells, homeCards, posterCells, resultCells, tabsCrowded } from '../src/ui/sizes';
 import type { Item } from '../src/types';
 
 const account = { server: 'http://host', username: 'u', password: 'p' };
@@ -88,6 +88,10 @@ describe('sizes', () => {
   it('keeps a row on Home inside the space under the title on top', () => {
     for (const { look } of looks) for (const size of steps) expect(homeCards(size, look).cellHeight).toBeLessThanOrEqual(490);
     expect(steps.map((size) => homeCards(size, { shape: 'wide', label: 0 }).visible)).toEqual([7, 6, 5, 4]);
+    // Home without a title on top: fewer, larger cards, and the next row's name still shows below them.
+    const rowsOnly = { homeRoom: 760, rowsOnly: true };
+    for (const { look } of looks) for (const size of steps) expect(homeCards(size, look, rowsOnly).cellHeight).toBeLessThanOrEqual(760);
+    expect(steps.map((size) => homeCards(size, { shape: 'tall', label: 0 }, rowsOnly).visible)).toEqual([8, 6, 5, 4]);
   });
 
   it('gives every channel in the list room for two lines of name', () => {
@@ -119,5 +123,15 @@ describe('Live TV layout', () => {
   it('keeps what the viewer picked since', async () => {
     expect(await start({ channelLayout: 'grid', cardShape: 'wide' })).toBe('grid');
     expect(await start({ channelLayout: 'list', cardShape: 'tall' })).toBe('list');
+  });
+});
+
+describe('tabs with icons', () => {
+  const all = ['Home', 'Movies', 'Series', 'Live TV', 'Favorites', 'YouTube'];
+  it('keep their names while they fit', () => {
+    expect(tabsCrowded(all, 'normal')).toBe(false);
+    expect(tabsCrowded(all.slice(0, 4), 'huge')).toBe(false);
+    expect(tabsCrowded(all, 'huge')).toBe(true);
+    expect(tabsCrowded([...all, 'Wikipedia', 'My other page'], 'normal')).toBe(true);
   });
 });

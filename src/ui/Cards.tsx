@@ -14,14 +14,16 @@ const hueOf = (name: string) => Array.from(name).reduce((sum, c) => (sum * 31 + 
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
 
-/** The provider's picture, or a colored tile with initials when there is none. */
-export function Picture({ src, name, contain }: { src?: string; name: string; contain?: boolean }) {
+/** The picture to show, or nothing while there is none that works. */
+function usePicture(src: string | undefined) {
   const [failed, setFailed] = useState<string>();
   const image = useImage(src);
+  return { image: src && failed !== src ? image : undefined, onFail: () => setFailed(src) };
+}
+
+function drawPicture({ image, onFail }: ReturnType<typeof usePicture>, name: string, contain?: boolean) {
   const hue = hueOf(name);
-  if (src && image && failed !== src) {
-    return <img class={contain ? 'picture contain' : 'picture'} src={image} alt="" onError={() => setFailed(src)} />;
-  }
+  if (image) return <img class={contain ? 'picture contain' : 'picture'} src={image} alt="" decoding="async" onError={onFail} />;
   return (
     <div class="picture blank" style={{ background: `linear-gradient(150deg, hsl(${hue},55%,34%), hsl(${hue},60%,10%))` }}>
       {initials(name)}
@@ -29,12 +31,18 @@ export function Picture({ src, name, contain }: { src?: string; name: string; co
   );
 }
 
+/** The provider's picture, or a colored tile with initials when there is none. */
+export function Picture({ src, name, contain }: { src?: string; name: string; contain?: boolean }) {
+  return drawPicture(usePicture(src), name, contain);
+}
+
 /** What every card shows: its picture, with anything in the corners, and its title on the picture or below it. */
 export function CardFace({ src, name, contain, children }: { src?: string; name: string; contain?: boolean; children?: ComponentChildren }) {
+  const picture = usePicture(src);
   return (
     <>
-      <div class="card-image">
-        <Picture src={src} name={name} contain={contain} />
+      <div class={picture.image ? 'card-image' : 'card-image no-picture'}>
+        {drawPicture(picture, name, contain)}
         {children}
       </div>
       <span class="card-name"><span>{name}</span></span>

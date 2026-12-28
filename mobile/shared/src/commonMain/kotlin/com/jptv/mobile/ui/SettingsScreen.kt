@@ -203,7 +203,7 @@ private fun SettingsList(app: AppState) {
             Section(t(Word.THEME)) {
                 Choices {
                     Theme.entries.forEach { theme ->
-                        Chip(t(theme.word), data.look == theme, { app.store.update { it.copy(theme = theme.id, color = theme.color.id) } })
+                        Chip(t(theme.word), data.look == theme, { app.store.update { it.with(theme) } })
                     }
                 }
             }

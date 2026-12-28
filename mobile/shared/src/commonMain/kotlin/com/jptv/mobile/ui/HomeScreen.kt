@@ -140,10 +140,13 @@ fun HomeScreen(app: AppState) {
             val wide = LocalWide.current
             val rail = LocalRail.current
             val scale = LocalItemScale.current
-            val cardWidth = if (LocalCardShape.current == CardShape.TALL) (if (wide) 150.dp else 112.dp) else (if (wide) 210.dp else 150.dp)
+            val rowsOnly = LocalTheme.current.rowsOnly
+            val normal = if (LocalCardShape.current == CardShape.TALL) (if (wide) 150.dp else 112.dp) else (if (wide) 210.dp else 150.dp)
+            // Without a title on top there is room for larger ones.
+            val cardWidth = if (rowsOnly) normal * 1.2f else normal
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp, top = if (rail) 14.dp else 0.dp)) {
                 if (!rail) item { TopBar(app, null) { Logo() } }
-                item { Hero(app, hero, rows.first().items, isNew(hero)) }
+                if (!rowsOnly) item { Hero(app, hero, rows.first().items, isNew(hero)) }
                 items(rows, key = { it.id }) { row ->
                     Column {
                         Text(rowTitle(row), Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 10.dp), fontWeight = FontWeight.Bold, fontSize = if (wide) 20.sp else 16.sp)

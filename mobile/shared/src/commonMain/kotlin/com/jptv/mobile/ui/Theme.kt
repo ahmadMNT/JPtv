@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.jptv.mobile.StatusBarIcons
 import com.jptv.mobile.data.AppData
 import com.jptv.mobile.data.Appearance
+import com.jptv.mobile.data.CardShape
 import com.jptv.mobile.res.Res
 import com.jptv.mobile.res.almarai_400
 import com.jptv.mobile.res.almarai_700
@@ -59,16 +60,20 @@ enum class Theme(
     val tabs: TabStyle = TabStyle.PLAIN,
     /** How it arranges a title's page and the player, when not the usual way. */
     val look: Look? = null,
+    /** Home is only rows of large posters, without a highlighted title on top. */
+    val rowsOnly: Boolean = false,
+    /** The card shape it was designed for. Picking the theme picks this too. */
+    val shape: CardShape? = null,
 ) {
     CLASSIC("classic", Word.CLASSIC, ThemeColor.GOLD),
     ONYX("onyx", Word.ONYX, ThemeColor.GREEN, true, RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), TabStyle.BLOCK, Look.SHEET),
     CINEMA("cinema", Word.CINEMA, ThemeColor.RED, button = RoundedCornerShape(12.dp), tabs = TabStyle.PILL),
     VIOLET("violet", Word.VIOLET, ThemeColor.VIOLET, false, RoundedCornerShape(9.dp), RoundedCornerShape(9.dp), RoundedCornerShape(12.dp), TabStyle.FILL, Look.CARDS),
-    AURORA("aurora", Word.AURORA, ThemeColor.GREEN, true, RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), RoundedCornerShape(3.dp), TabStyle.BLOCK),
+    GALLERY("gallery", Word.GALLERY, ThemeColor.BLUE, tabs = TabStyle.SOLID, rowsOnly = true, shape = CardShape.TALL),
 }
 
-/** How the open tab stands out: only by color, by a rounded shape, by a block on a bar that is always black, or by a block of color. */
-enum class TabStyle { PLAIN, PILL, BLOCK, FILL }
+/** How the open tab stands out: only by color, by a rounded shape, by a block on a bar that is always black, by a block of color, or by a solid shape as bright as the words. */
+enum class TabStyle { PLAIN, PILL, BLOCK, FILL, SOLID }
 
 /**
  * [SHEET] opens episodes and languages in a strip above the progress bar, and has seasons in a column where there is room.
@@ -97,6 +102,9 @@ val AppData.lookColor: ThemeColor
         "emerald" -> ThemeColor.GREEN
         else -> look.color
     }
+
+/** What picking a theme in Settings changes: its color and, when it was designed for one, its card shape. */
+fun AppData.with(theme: Theme) = copy(theme = theme.id, color = theme.color.id, cardShape = theme.shape ?: cardShape)
 
 /** All the colors of the app for one theme, in one color, dark or light. */
 class Palette(
@@ -196,8 +204,8 @@ private fun cinema(color: ThemeColor, isLight: Boolean): Palette {
     )
 }
 
-/** Warm black, white blocks and a little color. Onyx is the same on [deeper] black. */
-private fun aurora(color: ThemeColor, isLight: Boolean, deeper: Boolean = false): Palette {
+/** Warm black, white blocks and a little color. */
+private fun onyx(color: ThemeColor, isLight: Boolean): Palette {
     val hue = when (color) {
         ThemeColor.GOLD -> Hue(0xFFF0C35A, 0xFF80600F, corner = 0xFF3B2D10, lightCorner = 0xFFFAE8BC)
         ThemeColor.RED -> Hue(0xFFFF7D74, 0xFFB3261E, corner = 0xFF3F1414, lightCorner = 0xFFFFD8D4)
@@ -208,10 +216,30 @@ private fun aurora(color: ThemeColor, isLight: Boolean, deeper: Boolean = false)
     val text = Color(if (isLight) 0xFF0B0A08 else 0xFFFFFFFF)
     val accent = Color(if (isLight) hue.deep else hue.bright)
     return Palette(
-        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = Color(if (isLight) 0xFFF4F6F4 else if (deeper) 0xFF050403 else 0xFF080705),
+        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = Color(if (isLight) 0xFFF4F6F4 else 0xFF050403),
         panel = Color(if (isLight) 0xFFFFFFFF else 0xFF1A1918), panelHigh = Color(if (isLight) 0xFFE1E6E1 else 0xFF2C2B2A),
         text = text, muted = Color(if (isLight) 0xFF5D625D else 0xFFA9A8A4), ink = Color(if (isLight) 0xFFFFFFFF else 0xFF0B0A08), isLight = isLight,
         highlight = SolidColor(text), accent = accent, tint = text, corner = Color(if (isLight) hue.lightCorner else hue.corner),
+    )
+}
+
+/** Near black or white with filled shapes. The color is only for small things. */
+private fun gallery(color: ThemeColor, isLight: Boolean): Palette {
+    val hue = when (color) {
+        ThemeColor.GOLD -> Hue(0xFFF0C35A, 0xFF80600F)
+        ThemeColor.RED -> Hue(0xFFFF5F69, 0xFFC01427)
+        ThemeColor.BLUE -> Hue(0xFF5B9BFF, 0xFF1459C9)
+        ThemeColor.GREEN -> Hue(0xFF4FD98D, 0xFF0D7A41)
+        ThemeColor.VIOLET -> Hue(0xFFA96BFF, 0xFF6A22D0)
+    }
+    val text = Color(if (isLight) 0xFF0B0D11 else 0xFFFFFFFF)
+    val bg = Color(if (isLight) 0xFFFFFFFF else 0xFF05070A)
+    val accent = Color(if (isLight) hue.deep else hue.bright)
+    return Palette(
+        light = Color(hue.bright), main = accent, dark = Color(hue.deep), bg = bg,
+        panel = Color(if (isLight) 0xFFEFF0F3 else 0xFF14171C), panelHigh = Color(if (isLight) 0xFFDFE2E7 else 0xFF282D35),
+        text = text, muted = Color(if (isLight) 0xFF5C636E else 0xFFA0A6B1), ink = bg, isLight = isLight,
+        highlight = SolidColor(text), accent = accent, tint = text,
     )
 }
 
@@ -239,10 +267,10 @@ fun paletteFor(theme: Theme, color: ThemeColor, appearance: Appearance): Palette
     val isLight = appearance == Appearance.LIGHT
     return when (theme) {
         Theme.CLASSIC -> if (isLight) classicLight(color) else classicDark(color)
-        Theme.ONYX -> aurora(color, isLight, deeper = true)
+        Theme.ONYX -> onyx(color, isLight)
         Theme.CINEMA -> cinema(color, isLight)
         Theme.VIOLET -> violet(color, isLight)
-        Theme.AURORA -> aurora(color, isLight)
+        Theme.GALLERY -> gallery(color, isLight)
     }
 }
 
@@ -272,8 +300,8 @@ private fun bodyFont(): FontFamily {
     val arabic = LocalLanguage.current == Language.AR
     return when (LocalTheme.current) {
         Theme.CLASSIC -> FontFamily.Default
-        Theme.CINEMA, Theme.VIOLET -> if (arabic) family(Res.font.ibm_plex_sans_arabic_400, Res.font.ibm_plex_sans_arabic_700) else family(Res.font.inter_400, Res.font.inter_700)
-        Theme.AURORA, Theme.ONYX -> if (arabic) family(Res.font.almarai_400, Res.font.almarai_700) else family(Res.font.poppins_400, Res.font.poppins_700)
+        Theme.CINEMA, Theme.VIOLET, Theme.GALLERY -> if (arabic) family(Res.font.ibm_plex_sans_arabic_400, Res.font.ibm_plex_sans_arabic_700) else family(Res.font.inter_400, Res.font.inter_700)
+        Theme.ONYX -> if (arabic) family(Res.font.almarai_400, Res.font.almarai_700) else family(Res.font.poppins_400, Res.font.poppins_700)
     }
 }
 

@@ -55,10 +55,13 @@ export function useData(): d.AppData {
 
 export const activeSource = (from = data): Source | undefined => from.sources.find((s) => s.id === from.activeId);
 
+/** The same every time, so a screen can tell that nothing changed. */
+const NOTHING_SAVED = d.emptySourceData();
+
 export function sourceData(from = data): d.SourceData {
   const saved = from.activeId ? from.perSource[from.activeId] : undefined;
   // Fill in anything an older version of the app didn't save.
-  return { ...d.emptySourceData(), ...saved };
+  return { ...NOTHING_SAVED, ...saved };
 }
 
 export function updateSourceData(change: (current: d.SourceData) => d.SourceData) {

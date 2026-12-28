@@ -9,6 +9,14 @@ const ITEM_SCALE: Record<TextSize, number> = { small: 0.8, normal: 1, large: 1.4
 /** For the top menu. Any bigger and it would run into the page below it. */
 const TAB_SCALE: Record<TextSize, number> = { small: 0.85, normal: 1, large: 1.2, huge: 1.4 };
 
+/** Whether tabs with an icon and a name beside each other are too many for the top of the page, going by the length of their names. */
+export function tabsCrowded(names: string[], size: TextSize): boolean {
+  const scale = TAB_SCALE[size];
+  // What each takes besides its name, and what the logo and the round buttons leave. See Gallery in themes.css.
+  const wanted = names.reduce((sum, name) => sum + 14 * scale * name.length + 62 * scale + 54, 0);
+  return wanted > 1520 - 116 * scale;
+}
+
 export interface Cells {
   columns: number;
   rows: number;
@@ -72,6 +80,11 @@ const HOME: Columns = {
   tall: { small: 10, normal: 8, large: 7, huge: 6 },
   wide: { small: 7, normal: 6, large: 5, huge: 4 },
 };
+/** Home without a title on top has room for larger ones. */
+const HOME_ROWS_ONLY: Columns = {
+  tall: { small: 8, normal: 6, large: 5, huge: 4 },
+  wide: { small: 6, normal: 5, large: 4, huge: 3 },
+};
 const CHANNELS: Record<TextSize, [columns: number, rows: number]> = { small: [7, 4], normal: [5, 3], large: [4, 2], huge: [3, 2] };
 const NARROW_CHANNELS: typeof CHANNELS = { small: [5, 4], normal: [4, 3], large: [3, 2], huge: [2, 2] };
 const ROWS: Record<TextSize, number> = { small: 10, normal: 8, large: 7, huge: 6 };
@@ -89,12 +102,12 @@ export function channelRows(size: TextSize, titleSize: TextSize, narrow = false)
   return fill(narrow ? 420 : 900, 816, 0, 8, 1, Math.min(ROWS[size], Math.floor(824 / (needed + 8))));
 }
 
-/** Home's row of cards. `visible` is how many fit side by side, `room` the height left under the title on top. */
-export function homeCards(size: TextSize, look: CardLook, room = 490) {
-  const visible = HOME[look.shape][size];
+/** Home's row of cards. `visible` is how many fit side by side, `homeRoom` the height left under what is above them. */
+export function homeCards(size: TextSize, look: CardLook, { homeRoom, rowsOnly }: { homeRoom: number; rowsOnly?: boolean } = { homeRoom: 490 }) {
+  const visible = (rowsOnly ? HOME_ROWS_ONLY : HOME)[look.shape][size];
   const gap = 26;
   const cellWidth = Math.floor((1750 - (visible - 1) * gap) / visible);
-  return { visible, gap, cellWidth, cellHeight: Math.min(room, Math.round(cellWidth / RATIO[look.shape]) + look.label) };
+  return { visible, gap, cellWidth, cellHeight: Math.min(homeRoom, Math.round(cellWidth / RATIO[look.shape]) + look.label) };
 }
 
 export function applySizes(data: LookSettings & Pick<AppData, 'itemSize' | 'tabSize'>) {

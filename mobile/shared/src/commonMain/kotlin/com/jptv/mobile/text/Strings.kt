@@ -89,7 +89,7 @@ enum class Word(private val en: String, private val ar: String) {
     ONYX("Onyx", "أونيكس"),
     CINEMA("Cinema", "سينما"),
     VIOLET("Violet", "بنفسجي"),
-    AURORA("Aurora", "الشفق"),
+    GALLERY("Gallery", "المعرض"),
     COLOR("Color", "اللون"),
     GOLD("Gold", "ذهبي"),
     RED("Red", "أحمر"),
