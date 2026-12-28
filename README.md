@@ -12,6 +12,7 @@ An IPTV player for TVs. It plays your own M3U link or Xtream login and ships wit
 
 | To do this | On the remote |
 |---|---|
+| See a movie's details | **Details** on Home, or press it in Movies. Pressing a movie on Home plays it |
 | Add or remove a favorite | Hold **OK** on a channel, movie or series |
 | Pin a category to the top | Hold **OK** on the category, or press **Pin category** |
 | Skip back or forward | **◀ ▶** while watching. In movies and series this moves the dot on the progress bar: press as often as you like, then **OK** to go there, or **Back** to stay |

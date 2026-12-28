@@ -119,6 +119,13 @@ export function Home({ active }: { active: boolean }) {
     }
   };
 
+  /** A movie on Home plays at once. Its page is behind the Details button on top. */
+  const press = (item: Item, row: HomeRow) => {
+    if (item.kind !== 'movie' || !item.url) return openItem(router, item, channelsOf(row.items));
+    addLatest(item);
+    router.push({ name: 'player', item });
+  };
+
   const watch = () => {
     if (shown.kind === 'series' && started) return resumeSeries(shown);
     if (shown.kind === 'series' || !shown.url) return openItem(router, shown);
@@ -191,7 +198,7 @@ export function Home({ active }: { active: boolean }) {
                   {...cards}
                   render={(item) => (
                     <Focusable class="card item" onFocus={() => setHighlighted(item)}
-                      onClick={() => openItem(router, item, channelsOf(row.items))}
+                      onClick={() => press(item, row)}
                       onHold={() => (row.type === 'recent' ? removeRecent(item, row) : favorite(item, isFavorite(saved, item)))}>
                       <CardFace src={cardImage(item, app.cardShape)} name={item.name} contain={item.kind === 'live'}>
                         {isFavorite(saved, item) && <span class="heart on"><HeartIcon /></span>}
