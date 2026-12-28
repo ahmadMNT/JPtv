@@ -12,8 +12,6 @@ The phone version of JPtv, for Android (7 and newer) and iPhone and iPad (iOS 16
 | Change brightness | Slide up or down |
 | Keep watching in a small window | Go to your phone's home screen, or press the picture-in-picture button |
 
-On Home, tapping a movie plays it. For its details, tap the picture on top, or open the movie from Movies.
-
 Elsewhere, press and hold a title to favorite it, and press and hold a category to pin it. In **Recently opened** and **Latest**, press and hold takes the title out of the list.
 
 In Movies and Series, the button at the end of the categories sets the order: A-Z, Z-A, Date ascending or Date descending. Choosing the same one again goes back to the provider's order.

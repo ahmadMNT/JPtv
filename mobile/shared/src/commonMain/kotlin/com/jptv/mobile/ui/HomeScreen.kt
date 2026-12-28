@@ -152,10 +152,7 @@ fun HomeScreen(app: AppState) {
                                 // Press and hold takes a title out of Recently opened.
                                 val recent = row.category == null
                                 Card(
-                                    item, app.saved,
-                                    // A movie plays at once. Its page is behind the picture on top, or in Movies.
-                                    { if (item.kind == Kind.MOVIE && item.url != null) app.play(item) else app.open(item, row.items) },
-                                    { if (recent) recentMenu(item) else menu(item) },
+                                    item, app.saved, { app.open(item, row.items) }, { if (recent) recentMenu(item) else menu(item) },
                                     Modifier.width(cardWidth * scale),
                                     isNew = isNew(item),
                                     // For a series, how far the episode watched last got.
